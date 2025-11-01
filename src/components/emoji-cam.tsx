@@ -62,6 +62,7 @@ export default function EmojiCam({
         faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
       ]);
       setIsModelsLoaded(true);
+      setDetectionState('stopped');
     } catch (error) {
       console.error('Failed to load models:', error);
       setErrorMessage(
@@ -120,13 +121,14 @@ export default function EmojiCam({
         )
         .withFaceExpressions();
 
+      if (!containerRef.current) return;
+
       const displaySize = {
         width: containerRef.current.clientWidth,
         height: containerRef.current.clientHeight,
       };
 
       const resizedDetections = faceapi.resizeResults(detections, displaySize);
-
 
       if (resizedDetections.length > 0) {
         const faces = resizedDetections.map(d => {
@@ -154,23 +156,40 @@ export default function EmojiCam({
     }
 
     const tempCanvas = document.createElement('canvas');
-    tempCanvas.width = video.videoWidth;
-    tempCanvas.height = video.videoHeight;
+    const container = containerRef.current;
+    if (!container) return;
+
+    // Use the container's client dimensions which match the video's display size
+    tempCanvas.width = container.clientWidth;
+    tempCanvas.height = container.clientHeight;
+
     const ctx = tempCanvas.getContext('2d');
-
     if (!ctx) return;
+    
+    // Calculate scale to draw video centered and covering the canvas
+    const videoAspectRatio = video.videoWidth / video.videoHeight;
+    const canvasAspectRatio = tempCanvas.width / tempCanvas.height;
+    let sx, sy, sWidth, sHeight;
 
-    ctx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+    if (videoAspectRatio > canvasAspectRatio) {
+        sHeight = video.videoHeight;
+        sWidth = sHeight * canvasAspectRatio;
+        sx = (video.videoWidth - sWidth) / 2;
+        sy = 0;
+    } else {
+        sWidth = video.videoWidth;
+        sHeight = sWidth / canvasAspectRatio;
+        sx = 0;
+        sy = (video.videoHeight - sHeight) / 2;
+    }
+
+    ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, tempCanvas.width, tempCanvas.height);
     
     ctx.font = `${tempCanvas.width / 10}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     
-    // We need to resize the detections back to the original video dimensions for drawing
-    const displaySize = { width: tempCanvas.width, height: tempCanvas.height };
-    const resizedDetectionsForCanvas = faceapi.resizeResults(detectedFaces, displaySize);
-    
-    resizedDetectionsForCanvas.forEach(face => {
+    detectedFaces.forEach(face => {
       const { x, y, width, height } = face.detection.box;
       const centerX = x + width / 2;
       const centerY = y + height / 2;
@@ -189,33 +208,25 @@ export default function EmojiCam({
   };
   
   React.useEffect(() => {
-    if (isModelsLoaded) {
-      startVideo();
-    }
+    // We only want to load models, not start video
+    // The cleanup function will still stop the video if the component unmounts
     return () => {
       stopVideo();
     };
-  }, [isModelsLoaded, startVideo, stopVideo]);
+  }, [stopVideo]);
 
   const dominantFace = detectedFaces.length > 0 ? detectedFaces[0] : null;
 
   return (
-    <div ref={containerRef} className="relative h-full w-full">
+    <div ref={containerRef} className="relative h-full w-full bg-secondary">
       <video
         ref={videoRef}
         onPlay={handleVideoPlay}
         autoPlay
         muted
         playsInline
-        style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-        }}
-      ></video>
+        className="absolute h-full w-full object-cover"
+      />
       {detectedFaces.map((face, i) => (
         <div
           key={i}
