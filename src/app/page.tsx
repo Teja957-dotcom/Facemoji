@@ -21,6 +21,8 @@ export default function LandingPage() {
   const [emojiStyles, setEmojiStyles] = React.useState<EmojiStyle[]>([]);
 
   React.useEffect(() => {
+    // This code runs only on the client, after the component has mounted.
+    // This avoids hydration errors caused by server/client mismatch.
     const styles = emojis.map((_, index) => ({
       '--i': index + 1,
       left: `${Math.random() * 90}vw`,
@@ -37,7 +39,7 @@ export default function LandingPage() {
       className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden p-4"
     >
       <Image
-        src="https://images.unsplash.com/photo-1617575383285-b9a63e8a9d1b?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+        src="https://firebasestorage.googleapis.com/v0/b/genkit-llm-seed.appspot.com/o/images%2F62b221c5-9226-4d99-8d19-35433a088626?alt=media&token=3b5846e4-4467-4363-b605-e4878a87c1f8"
         alt="Fantasy kingdom background"
         layout="fill"
         objectFit="cover"
