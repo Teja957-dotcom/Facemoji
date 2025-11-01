@@ -39,8 +39,8 @@ export default function LandingPage() {
       className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden p-4"
     >
       <Image
-        src="https://picsum.photos/seed/kingdomriver/1920/1080"
-        alt="A fantasy kingdom with farm land and a river floating."
+        src="https://picsum.photos/seed/newkingdom/1920/1080"
+        alt="A fantasy kingdom with farm land and a river."
         fill
         quality={100}
         className="-z-10 object-cover"
