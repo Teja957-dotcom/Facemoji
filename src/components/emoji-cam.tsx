@@ -26,10 +26,12 @@ export type FaceDetection = {
 
 // Custom logic to determine dominant emotion, prioritizing fear over surprise.
 function getDominantEmotion(expressions: faceapi.FaceExpressions): Emotion {
-  // Find the emotion with the highest score. This is the most reliable method
-  // to determine the dominant expression, as the underlying model is already
-  // optimized to provide the best probability distribution across emotions.
-  // Overly specific rules can interfere with the model's accuracy.
+  // If fear is strong, prioritize it over surprise.
+  if (expressions.fearful > 0.2 && expressions.fearful > expressions.surprised) {
+    return 'fearful';
+  }
+
+  // Otherwise, return the emotion with the highest score.
   let dominantEmotion: Emotion = 'neutral';
   let maxScore = 0;
   for (const [emotion, score] of Object.entries(expressions)) {
@@ -71,6 +73,7 @@ export default function EmojiCam({
     
     const detections = await faceapi
         .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.5 }))
+        .withFaceLandmarks()
         .withFaceExpressions();
     
     if (detections.length > 0) {

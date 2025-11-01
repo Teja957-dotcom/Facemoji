@@ -4,13 +4,14 @@ import * as faceapi from 'face-api.js';
 import { Header } from '@/components/header';
 import { SettingsPanel } from '@/components/settings-panel';
 import EmojiCam, { type FaceDetection } from '@/components/emoji-cam';
-import type { Emotion, EmotionEmojiMap } from '@/lib/types';
+import type { Emotion, EmotionEmojiMap, EmotionSoundMap } from '@/lib/types';
 import { emotionColors, ALL_EMOTIONS } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Camera, CameraOff, Download, LoaderCircle, RotateCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
+import { getEmojiSoundSuggestions } from '@/lib/actions';
 
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
@@ -28,6 +29,7 @@ const floatingEmojiOptions = ['❤️', '⭐', '✨', '🎉', '😂', '😍', '�
 
 type ReactionStep = 
   | 'LOADING_ASSETS'
+  | 'GENERATING_SOUNDS'
   | 'AWAITING_FIRST'
   | 'ANIMATING_FIRST'
   | 'AWAITING_SECOND'
@@ -68,8 +70,10 @@ FloatingEmojis.displayName = 'FloatingEmojis';
 
 export default function App() {
   const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>(initialEmojiMap);
+  const [soundMap, setSoundMap] = React.useState<EmotionSoundMap | null>(null);
   const [detectionState, setDetectionState] = React.useState<'idle' |'loading_models' | 'initializing' | 'running' | 'stopped' | 'error'>('loading_models');
   const videoRef = React.useRef<HTMLVideoElement>(null);
+  const audioRef = React.useRef<HTMLAudioElement>(null);
   const emojiDisplayRef = React.useRef<HTMLDivElement>(null);
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
@@ -84,6 +88,7 @@ export default function App() {
 
   React.useEffect(() => {
     const loadAssets = async () => {
+      setReactionStep('LOADING_ASSETS');
       try {
         await Promise.all([
           faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
@@ -93,16 +98,26 @@ export default function App() {
         ]);
         setIsModelsLoaded(true);
         setDetectionState('stopped');
+        
+        setReactionStep('GENERATING_SOUNDS');
+        const sounds = await getEmojiSoundSuggestions();
+        if ('error' in sounds) {
+            toast({ variant: "destructive", title: "Could not generate sounds", description: sounds.error });
+            setSoundMap({});
+        } else {
+            setSoundMap(sounds);
+        }
+
         setReactionStep('AWAITING_FIRST');
         
       } catch (error) {
-        console.error('Failed to load models:', error);
+        console.error('Failed to load assets:', error);
         setDetectionState('error');
         setReactionStep('AWAITING_FIRST'); 
       }
     };
     loadAssets();
-  }, []);
+  }, [toast]);
 
   const handleDetectionChange = (faces: FaceDetection[]) => {
     if (faces.length === 0) return;
@@ -133,6 +148,11 @@ export default function App() {
     setCurrentBgColor(emotionColors[emotion]);
     setIsAnimating(true);
     
+    if (audioRef.current && soundMap && soundMap[emotion]) {
+        audioRef.current.src = soundMap[emotion];
+        audioRef.current.play().catch(err => console.error("Failed to play sound:", err));
+    }
+
     setTimeout(() => {
       setIsAnimating(false);
       setCurrentEmoji(initialEmojiMap.neutral);
@@ -261,7 +281,13 @@ const handleReset = () => {
     setCurrentEmoji(initialEmojiMap.neutral);
     setCurrentBgColor(emotionColors.neutral);
     setIsAnimating(false);
-    setReactionStep('AWAITING_FIRST');
+    if(isModelsLoaded && soundMap) {
+      setReactionStep('AWAITING_FIRST');
+    } else if (isModelsLoaded) {
+      setReactionStep('GENERATING_SOUNDS');
+    } else {
+      setReactionStep('LOADING_ASSETS');
+    }
     toast({
       title: 'Session Reset',
       description: 'Ready to capture new reactions!',
@@ -271,10 +297,12 @@ const handleReset = () => {
   const getInstructionText = () => {
     if (detectionState !== 'running') {
       if (reactionStep === 'LOADING_ASSETS') return 'Loading AI assets...';
+      if (reactionStep === 'GENERATING_SOUNDS') return 'Generating emoji sounds...';
       return 'Start the camera to begin.';
     }
     switch(reactionStep) {
       case 'LOADING_ASSETS': return 'Loading AI assets...';
+      case 'GENERATING_SOUNDS': return 'Generating emoji sounds...';
       case 'AWAITING_FIRST': return 'Show me your first reaction!';
       case 'ANIMATING_FIRST': return 'Great reaction!';
       case 'AWAITING_SECOND': return 'Now, show me another reaction!';
@@ -282,6 +310,8 @@ const handleReset = () => {
       case 'COMPLETED': return 'All done! You can download your last Moji or reset for a new session.';
     }
   }
+  
+  const isLoading = reactionStep === 'LOADING_ASSETS' || reactionStep === 'GENERATING_SOUNDS' || detectionState === 'initializing';
 
   return (
     <div className="flex h-screen w-full flex-col bg-background">
@@ -294,6 +324,7 @@ const handleReset = () => {
           className="relative flex flex-1 flex-col items-center justify-center bg-gradient-animation p-8 md:w-1/2"
           style={{ background: currentBgColor }}
         >
+          <audio ref={audioRef} />
           <FloatingEmojis isAnimating={isAnimating} />
            <Card className="absolute top-4 left-4 right-4 bg-white/30 backdrop-blur-sm border-none">
             <CardContent className="p-4 text-center">
@@ -310,8 +341,8 @@ const handleReset = () => {
           </div>
           <div className="flex gap-4 mt-auto absolute bottom-8">
             {detectionState !== 'running' ? (
-                <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || detectionState === 'initializing' || reactionStep === 'LOADING_ASSETS'}>
-                    {detectionState === 'loading_models' || detectionState === 'initializing' || reactionStep === 'LOADING_ASSETS' ? <LoaderCircle className="animate-spin" /> : <Camera />}
+                <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || isLoading}>
+                    {isLoading ? <LoaderCircle className="animate-spin" /> : <Camera />}
                     Start Camera
                 </Button>
             ) : (
@@ -333,7 +364,7 @@ const handleReset = () => {
               size="lg" 
               variant="outline" 
               onClick={handleReset}
-              disabled={reactionStep === 'LOADING_ASSETS' || isAnimating }
+              disabled={isLoading || isAnimating }
             >
               <RotateCw />
               Reset

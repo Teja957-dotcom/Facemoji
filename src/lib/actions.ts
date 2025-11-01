@@ -1,8 +1,9 @@
 'use server';
 
 import { promptEmojiMapping } from '@/ai/flows/prompt-emoji-mapping';
-import type { EmotionEmojiMap, Emotion } from './types';
+import type { EmotionEmojiMap, Emotion, EmotionSoundMap } from './types';
 import { ALL_EMOTIONS } from './types';
+import { generateEmojiSound } from '@/ai/flows/generate-emoji-sound';
 
 export async function getEmojiSuggestions(): Promise<EmotionEmojiMap | { error: string }> {
   try {
@@ -34,5 +35,43 @@ export async function getEmojiSuggestions(): Promise<EmotionEmojiMap | { error: 
   } catch (error) {
     console.error('Error getting emoji suggestions:', error);
     return { error: 'Failed to get AI suggestions. Please try again.' };
+  }
+}
+
+const soundPrompts: Record<Emotion, string> = {
+  happy: 'a cheerful, high-pitched "ding-ding!" or short laughing giggle sound',
+  sad: 'a soft, slow piano note or gentle "aww" tone',
+  angry: 'a deep "grr!" or short drumbeat rumble sound',
+  surprised: 'a quick "whoosh!" or sparkling chime',
+  fearful: 'a sharp "gasp!" or echoing wind sound',
+  disgusted: 'a short "blegh" or squishing sound',
+  neutral: 'a calm, neutral hum or a soft click',
+};
+
+
+export async function getEmojiSoundSuggestions(): Promise<EmotionSoundMap | { error: string }> {
+  try {
+    const soundMap: Partial<EmotionSoundMap> = {};
+    const promises = ALL_EMOTIONS.map(async (emotion) => {
+      if (soundPrompts[emotion]) {
+        const result = await generateEmojiSound({
+          prompt: soundPrompts[emotion],
+        });
+        if (result.media) {
+          soundMap[emotion] = result.media;
+        }
+      }
+    });
+
+    await Promise.all(promises);
+
+    if (Object.keys(soundMap).length === 0) {
+      return { error: 'Failed to generate any sounds.' };
+    }
+
+    return soundMap as EmotionSoundMap;
+  } catch (error) {
+    console.error('Error getting sound suggestions:', error);
+    return { error: 'Failed to get AI sound suggestions. Please try again.' };
   }
 }
