@@ -64,8 +64,6 @@ export default function App() {
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
   const { toast } = useToast();
   const [isAnimating, setIsAnimating] = React.useState(false);
-  const previousEmotionRef = React.useRef<Emotion>();
-
 
   React.useEffect(() => {
     const loadModels = async () => {
@@ -86,13 +84,20 @@ export default function App() {
     loadModels();
   }, []);
 
-
   React.useEffect(() => {
-    if (dominantEmotion !== previousEmotionRef.current && dominantEmotion !== 'neutral') {
+    if (dominantEmotion !== 'neutral') {
       setIsAnimating(true);
-      const timer = setTimeout(() => setIsAnimating(false), 800); // Corresponds to animation duration
-      previousEmotionRef.current = dominantEmotion;
-      return () => clearTimeout(timer);
+      const animationTimer = setTimeout(() => {
+        setIsAnimating(false);
+      }, 800); // Animation duration
+      const resetTimer = setTimeout(() => {
+        setDominantEmotion('neutral');
+      }, 5000); // Reset after 5 seconds
+
+      return () => {
+        clearTimeout(animationTimer);
+        clearTimeout(resetTimer);
+      };
     }
   }, [dominantEmotion]);
 
@@ -100,13 +105,14 @@ export default function App() {
     setDetectedFaces(faces);
     if (state === 'running' && faces.length > 0) {
       const primaryFace = faces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
-      if (primaryFace.dominantEmotion !== dominantEmotion) {
+      // Only update if the emotion is new and we are not in the middle of a reaction cycle
+      if (primaryFace.dominantEmotion !== dominantEmotion && !isAnimating) {
         setDominantEmotion(primaryFace.dominantEmotion);
       }
     } else if (state === 'running' && faces.length === 0) {
-      // If detection is running but no faces are found, revert to neutral
-      setDominantEmotion('neutral');
-      previousEmotionRef.current = 'neutral';
+       if (!isAnimating) {
+        setDominantEmotion('neutral');
+      }
     }
   };
 
