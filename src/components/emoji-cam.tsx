@@ -31,6 +31,8 @@ const emojiMap: EmotionEmojiMap = {
   fearful: '😨',
 };
 
+const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+
 export default function EmojiCam() {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
@@ -45,18 +47,17 @@ export default function EmojiCam() {
 
   const loadModels = React.useCallback(async () => {
     setDetectionState('loading_models');
-    const modelPath = '/models';
     try {
       await Promise.all([
-        faceapi.nets.tinyFaceDetector.loadFromUri(modelPath),
-        faceapi.nets.faceLandmark68Net.loadFromUri(modelPath),
-        faceapi.nets.faceRecognitionNet.loadFromUri(modelPath),
-        faceapi.nets.faceExpressionNet.loadFromUri(modelPath),
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+        faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
       ]);
     } catch (error) {
       console.error('Failed to load models:', error);
       setErrorMessage(
-        'Failed to load AI models. Please check the console and ensure models are in /public/models.'
+        'Failed to load AI models. Please check the console.'
       );
       setDetectionState('error');
     }
