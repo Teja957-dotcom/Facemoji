@@ -261,8 +261,6 @@ const handleReset = () => {
   setCurrentBgColor(emotionColors.neutral);
   setIsAnimating(false);
   setReactionStep('AWAITING_FIRST');
-  // Automatically restart the camera for a smooth user experience
-  startVideo();
   toast({
     title: 'Session Reset',
     description: 'Ready to capture new reactions!',
