@@ -42,7 +42,7 @@ export default function EmojiCam({
 }) {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const [detectionState, setDetectionState] =
-    React.useState<DetectionState>('idle');
+    React.useState<DetectionState>('loading_models');
   const [errorMessage, setErrorMessage] = React.useState('');
   const [detectedFaces, setDetectedFaces] = React.useState<FaceDetection[]>([]);
   const detectionIntervalRef = React.useRef<NodeJS.Timeout>();
@@ -50,9 +50,9 @@ export default function EmojiCam({
   const [hasCameraPermission, setHasCameraPermission] = React.useState<
     boolean | undefined
   >(undefined);
+  const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
 
   const loadModels = React.useCallback(async () => {
-    setDetectionState('loading_models');
     try {
       await Promise.all([
         faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
@@ -60,6 +60,7 @@ export default function EmojiCam({
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
         faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
       ]);
+      setIsModelsLoaded(true);
     } catch (error) {
       console.error('Failed to load models:', error);
       setErrorMessage(
@@ -69,13 +70,13 @@ export default function EmojiCam({
     }
   }, []);
 
+  React.useEffect(() => {
+    loadModels();
+  }, [loadModels]);
+
   const startVideo = React.useCallback(async () => {
-    if (detectionState === 'loading_models' || detectionState === 'initializing')
-      return;
-
-    await loadModels();
+    if (detectionState === 'running' || !isModelsLoaded) return;
     setDetectionState('initializing');
-
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: {} });
       if (videoRef.current) {
@@ -88,7 +89,7 @@ export default function EmojiCam({
       setErrorMessage('Camera access denied. Please enable camera permissions in your browser settings.');
       setDetectionState('error');
     }
-  }, [detectionState, loadModels]);
+  }, [detectionState, isModelsLoaded]);
 
   const stopVideo = React.useCallback(() => {
     if (videoRef.current?.srcObject) {
@@ -175,11 +176,13 @@ export default function EmojiCam({
   };
   
   React.useEffect(() => {
-    startVideo();
+    if (isModelsLoaded) {
+      startVideo();
+    }
     return () => {
       stopVideo();
     };
-  }, [startVideo, stopVideo]);
+  }, [isModelsLoaded, startVideo, stopVideo]);
 
   const dominantFace = detectedFaces.length > 0 ? detectedFaces[0] : null;
 
@@ -212,6 +215,12 @@ export default function EmojiCam({
           </span>
         </div>
       ))}
+      {detectionState === 'loading_models' && (
+         <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
+          <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
+          <p className="mt-4 text-lg text-muted-foreground">Loading AI models...</p>
+        </div>
+      )}
       {hasCameraPermission === false && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
           <Alert variant="destructive" className="max-w-md">
@@ -226,8 +235,7 @@ export default function EmojiCam({
       )}
       <div className="absolute inset-0 flex items-center justify-center bg-black/30 p-4 opacity-0 transition-opacity hover:opacity-100">
         <div className="flex flex-col items-center gap-4 sm:flex-row">
-          {(detectionState === 'idle' ||
-            detectionState === 'stopped' ||
+          {(detectionState === 'stopped' ||
             detectionState === 'error') &&
             hasCameraPermission !== false && (
               <Button
