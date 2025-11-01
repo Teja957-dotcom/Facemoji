@@ -102,9 +102,10 @@ export default function App() {
     setDetectedFaces(faces);
     if (state === 'running' && faces.length > 0) {
       const primaryFace = faces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
-      // Only update if not animating and the emotion is new and significant
-      if (!isAnimating && primaryFace.dominantEmotion !== 'neutral') {
-        setDominantEmotion(primaryFace.dominantEmotion);
+      const newEmotion = primaryFace.dominantEmotion;
+
+      if (newEmotion !== 'neutral' && newEmotion !== dominantEmotion) {
+        setDominantEmotion(newEmotion);
       }
     }
   };
