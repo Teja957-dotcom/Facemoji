@@ -8,10 +8,13 @@ import {
   Download,
   LoaderCircle,
   AlertCircle,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
+import { Progress } from './ui/progress';
+import { Badge } from './ui/badge';
 
 type DetectionState =
   | 'idle'
@@ -31,17 +34,21 @@ const emojiMap: EmotionEmojiMap = {
   fearful: '😨',
 };
 
+type FaceDetection = {
+  detection: faceapi.Detection;
+  expressions: faceapi.FaceExpressions;
+  dominantEmotion: Emotion;
+};
+
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
-export default function EmojiCam() {
+export default function EmojiCam({ onEmotionChange }: { onEmotionChange: (emotion: Emotion | null) => void }) {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const [detectionState, setDetectionState] =
     React.useState<DetectionState>('idle');
   const [errorMessage, setErrorMessage] = React.useState('');
-  const [detectedEmotion, setDetectedEmotion] = React.useState<Emotion | null>(
-    null
-  );
+  const [detectedFaces, setDetectedFaces] = React.useState<FaceDetection[]>([]);
   const detectionIntervalRef = React.useRef<NodeJS.Timeout>();
   const { toast } = useToast();
 
@@ -88,12 +95,13 @@ export default function EmojiCam() {
       stream.getTracks().forEach((track) => track.stop());
       videoRef.current.srcObject = null;
       setDetectionState('stopped');
-      setDetectedEmotion(null);
+      setDetectedFaces([]);
+      onEmotionChange(null);
       if (detectionIntervalRef.current) {
         clearInterval(detectionIntervalRef.current);
       }
     }
-  }, []);
+  }, [onEmotionChange]);
 
   const handleVideoPlay = () => {
     setDetectionState('running');
@@ -103,20 +111,22 @@ export default function EmojiCam() {
       }
 
       const detections = await faceapi
-        .detectSingleFace(
+        .detectAllFaces(
           videoRef.current,
           new faceapi.TinyFaceDetectorOptions()
         )
         .withFaceExpressions();
 
-      if (detections) {
-        const expressions = detections.expressions;
-        const dominantEmotion = Object.keys(expressions).reduce((a, b) =>
-          expressions[a as keyof typeof expressions] > expressions[b as keyof typeof expressions] ? a : b
-        ) as Emotion;
-        setDetectedEmotion(dominantEmotion);
+      if (detections.length > 0) {
+        const faces = detections.map(d => {
+            const dominantEmotion = Object.entries(d.expressions).reduce((a, b) => b[1] > a[1] ? b : a)[0] as Emotion;
+            return { ...d, dominantEmotion };
+        });
+        setDetectedFaces(faces);
+        onEmotionChange(faces[0].dominantEmotion);
       } else {
-        setDetectedEmotion(null);
+        setDetectedFaces([]);
+        onEmotionChange(null);
       }
     }, 300);
   };
@@ -124,11 +134,11 @@ export default function EmojiCam() {
   const handleDownload = () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    if (!video || !canvas || !detectedEmotion) {
+    if (!video || !canvas || detectedFaces.length === 0) {
       toast({
         variant: 'destructive',
         title: 'Cannot Download',
-        description: 'No face detected to create a snapshot.',
+        description: 'No faces detected to create a snapshot.',
       });
       return;
     }
@@ -142,32 +152,25 @@ export default function EmojiCam() {
 
     ctx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
     
-    ctx.font = `${tempCanvas.width / 5}px sans-serif`;
+    ctx.font = `${tempCanvas.width / 10}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    
+    detectedFaces.forEach(face => {
+      const { x, y, width, height } = face.detection.box;
+      const centerX = x + width / 2;
+      const centerY = y + height / 2;
+      ctx.fillText(emojiMap[face.dominantEmotion], centerX, centerY);
+    });
 
-    const detections = (faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())).withFaceExpressions();
+    const link = document.createElement('a');
+    link.download = 'facemoji-group.png';
+    link.href = tempCanvas.toDataURL('image/png');
+    link.click();
 
-    detections.then(result => {
-      if (result) {
-        const { x, y, width, height } = result.detection.box;
-        const centerX = x + width / 2;
-        const centerY = y + height / 2;
-        ctx.fillText(emojiMap[detectedEmotion], centerX, centerY);
-      } else {
-         // Fallback to center if no detection on this frame
-        ctx.fillText(emojiMap[detectedEmotion], tempCanvas.width / 2, tempCanvas.height / 2);
-      }
-  
-      const link = document.createElement('a');
-      link.download = 'facemoji.png';
-      link.href = tempCanvas.toDataURL('image/png');
-      link.click();
-  
-      toast({
-        title: 'Snapshot Downloaded!',
-        description: 'Your FaceMoji has been saved.',
-      });
+    toast({
+      title: 'Snapshot Downloaded!',
+      description: 'Your FaceMoji has been saved.',
     });
   };
 
@@ -176,6 +179,8 @@ export default function EmojiCam() {
       stopVideo();
     };
   }, [stopVideo]);
+  
+  const dominantFace = detectedFaces.length > 0 ? detectedFaces[0] : null;
 
   return (
     <div className="relative h-full w-full">
@@ -188,18 +193,25 @@ export default function EmojiCam() {
         className="h-full w-full object-cover"
       ></video>
       <canvas ref={canvasRef} className="absolute inset-0" />
-      {detectedEmotion && (
+      {detectedFaces.map((face, i) => (
         <div
-          className="pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300"
-          key={detectedEmotion}
+          key={i}
+          className="pointer-events-none absolute transition-all duration-200"
+          style={{
+            left: face.detection.box.x,
+            top: face.detection.box.y,
+            width: face.detection.box.width,
+            height: face.detection.box.height,
+          }}
         >
           <span
-            className="animate-in fade-in zoom-in-50 text-7xl drop-shadow-lg sm:text-9xl"
+            className="flex h-full w-full items-center justify-center text-5xl drop-shadow-lg sm:text-7xl"
+            style={{ fontSize: face.detection.box.width * 0.6 }}
           >
-            {emojiMap[detectedEmotion]}
+            {emojiMap[face.dominantEmotion]}
           </span>
         </div>
-      )}
+      ))}
 
       <div className="absolute inset-0 flex items-center justify-center bg-black/30 p-4 opacity-0 transition-opacity hover:opacity-100">
         <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -240,6 +252,29 @@ export default function EmojiCam() {
             <p className="mt-2 text-sm text-muted-foreground">{errorMessage}</p>
             <Button onClick={startVideo} className="mt-6">Try Again</Button>
         </div>
+      )}
+
+      {detectionState === 'running' && detectedFaces.length > 0 && (
+          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-80 rounded-lg bg-card/80 p-4 shadow-lg backdrop-blur-sm animate-in fade-in">
+              <div className="flex items-center gap-2 mb-2">
+                <Users className="text-primary"/>
+                <h4 className="font-semibold">Emotion Analysis</h4>
+                <Badge variant="secondary" className="ml-auto">{detectedFaces.length} Face(s)</Badge>
+              </div>
+              {dominantFace && (
+                <div className="space-y-2">
+                {Object.entries(dominantFace.expressions).sort(([,a],[,b]) => b-a).map(([emotion, score]) => (
+                    <div key={emotion}>
+                        <div className="flex justify-between text-sm mb-1">
+                            <span className="capitalize text-muted-foreground">{emotion}</span>
+                            <span className="font-medium">{(score * 100).toFixed(1)}%</span>
+                        </div>
+                        <Progress value={score * 100} className="h-2"/>
+                    </div>
+                ))}
+            </div>
+              )}
+          </div>
       )}
     </div>
   );
