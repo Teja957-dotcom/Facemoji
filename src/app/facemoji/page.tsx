@@ -114,16 +114,16 @@ export default function App() {
       if (reactionStep === 'AWAITING_FIRST') {
         setFirstReaction(reactionData);
         setReactionStep('ANIMATING_FIRST');
-        triggerAnimation(newEmotion);
+        triggerAnimation(newEmotion, 'first');
       } else if (reactionStep === 'AWAITING_SECOND') {
         setSecondReaction(reactionData);
         setReactionStep('ANIMATING_SECOND');
-        triggerAnimation(newEmotion);
+        triggerAnimation(newEmotion, 'second');
       }
     }
   };
   
-  const triggerAnimation = (emotion: Emotion) => {
+  const triggerAnimation = (emotion: Emotion, step: 'first' | 'second') => {
     setCurrentEmoji(emojiMap[emotion]);
     setCurrentBgColor(emotionColors[emotion]);
     setIsAnimating(true);
@@ -133,9 +133,9 @@ export default function App() {
       setCurrentEmoji(initialEmojiMap.neutral);
       setCurrentBgColor(emotionColors.neutral);
 
-      if (reactionStep === 'ANIMATING_FIRST') {
+      if (step === 'first') {
         setReactionStep('AWAITING_SECOND');
-      } else if (reactionStep === 'ANIMATING_SECOND') {
+      } else if (step === 'second') {
         setReactionStep('COMPLETED');
       }
     }, 5000);
