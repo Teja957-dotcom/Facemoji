@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -8,7 +7,7 @@ import {
   AlertCircle,
   LoaderCircle,
 } from 'lucide-react';
-import type { Emotion, EmotionEmojiMap } from '@/lib/types';
+import type { Emotion } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 export type DetectionState =
@@ -29,15 +28,11 @@ export default function EmojiCam({
   onDetectionChange,
   videoRef,
   detectionState,
-  startVideo,
   hasCameraPermission,
 }: {
   onDetectionChange: (faces: FaceDetection[], state: DetectionState) => void;
-  emojiMap: EmotionEmojiMap;
   videoRef: React.RefObject<HTMLVideoElement>;
   detectionState: DetectionState;
-  startVideo: () => void;
-  stopVideo: () => void;
   hasCameraPermission: boolean | undefined;
 }) {
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -149,9 +144,6 @@ export default function EmojiCam({
           <AlertCircle className="h-12 w-12 text-destructive" />
           <h3 className="mt-4 text-lg font-semibold">An Error Occurred</h3>
           <p className="mt-2 text-sm text-muted-foreground">Could not start camera.</p>
-          <Button onClick={startVideo} className="mt-6">
-            Try Again
-          </Button>
         </div>
       )}
     </div>

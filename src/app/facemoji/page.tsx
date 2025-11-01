@@ -91,6 +91,7 @@ export default function App() {
       setIsAnimating(true);
       const timer = setTimeout(() => {
         setIsAnimating(false);
+        setDominantEmotion('neutral');
       }, 5000); // Animation duration
       return () => clearTimeout(timer);
     }
@@ -99,9 +100,12 @@ export default function App() {
 
   const handleDetectionChange = (faces: FaceDetection[], state: DetectionState) => {
     setDetectedFaces(faces);
+    if (isAnimating) return;
     if (state === 'running' && faces.length > 0) {
       const primaryFace = faces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
-      setDominantEmotion(primaryFace.dominantEmotion);
+      if (primaryFace.dominantEmotion !== dominantEmotion) {
+        setDominantEmotion(primaryFace.dominantEmotion);
+      }
     } else if (faces.length === 0) {
       setDominantEmotion('neutral');
     }
@@ -186,8 +190,8 @@ export default function App() {
     });
   };
 
-  const currentEmoji = detectedFaces.length > 0 ? emojiMap[dominantEmotion] : emojiMap.neutral;
-  const bgColor = emotionColors[dominantEmotion];
+  const currentEmoji = emojiMap[dominantEmotion] || emojiMap.neutral;
+  const bgColor = emotionColors[dominantEmotion] || emotionColors.neutral;
 
   return (
     <div className="flex h-screen w-full flex-col bg-background">
@@ -230,11 +234,8 @@ export default function App() {
         <div className="flex items-center justify-center p-4 md:w-1/2 md:p-8">
             <EmojiCam 
                 onDetectionChange={handleDetectionChange}
-                emojiMap={emojiMap}
                 videoRef={videoRef}
                 detectionState={detectionState}
-                startVideo={startVideo}
-                stopVideo={stopVideo}
                 hasCameraPermission={hasCameraPermission}
             />
         </div>
