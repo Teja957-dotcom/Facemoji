@@ -7,6 +7,7 @@ import {
   Camera,
   AlertCircle,
   LoaderCircle,
+  ImageUp,
 } from 'lucide-react';
 import type { Emotion } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
@@ -56,12 +57,16 @@ export default function EmojiCam({
   detectionState,
   hasCameraPermission,
   isDetecting,
+  uploadedImage,
+  children,
 }: {
   onDetectionChange: (faces: FaceDetection[]) => void;
   videoRef: React.RefObject<HTMLVideoElement>;
   detectionState: DetectionState;
   hasCameraPermission: boolean | undefined;
   isDetecting: boolean;
+  uploadedImage: string | null;
+  children: React.ReactNode;
 }) {
   const animationFrameRef = React.useRef<number>();
   const isDetectingRef = React.useRef<boolean>(false);
@@ -128,18 +133,29 @@ export default function EmojiCam({
     }
   }, [detectionState, isDetecting, runDetection]);
 
+  const showOverlay = detectionState === 'stopped' || detectionState === 'loading_models' || detectionState === 'initializing' || hasCameraPermission === false || detectionState === 'error';
+
   return (
     <div className="relative h-full w-full bg-secondary rounded-lg overflow-hidden shadow-lg">
-      <video
-        ref={videoRef}
-        autoPlay
-        muted
-        playsInline
-        className="absolute h-full w-full object-cover"
-        style={{ transform: 'scaleX(-1)' }}
-      />
+      {uploadedImage ? (
+        <img
+          src={uploadedImage}
+          alt="Uploaded for emotion detection"
+          className="absolute h-full w-full object-cover"
+          style={{ transform: 'scaleX(-1)' }}
+        />
+      ) : (
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          className="absolute h-full w-full object-cover"
+          style={{ transform: 'scaleX(-1)' }}
+        />
+      )}
       
-      {(detectionState === 'stopped' || detectionState === 'loading_models' || detectionState === 'initializing' || hasCameraPermission === false) && (
+      {showOverlay && !uploadedImage && (
          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
             {detectionState === 'loading_models' && (
               <>
@@ -150,7 +166,7 @@ export default function EmojiCam({
             {detectionState === 'initializing' && (
               <>
                 <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
-                <p className="mt-4 text-lg text-muted-foreground">Initializing camera...</p>
+                <p className="mt-4 text-lg text-muted-foreground">Initializing...</p>
               </>
             )}
             {hasCameraPermission === false && (
@@ -163,13 +179,14 @@ export default function EmojiCam({
                     </AlertDescription>
                 </Alert>
             )}
-            {detectionState === 'stopped' && hasCameraPermission !== false && (
+            {detectionState === 'stopped' && hasCameraPermission !== false && !children &&(
                 <div className='flex flex-col items-center justify-center'>
                     <Camera className="h-16 w-16 text-muted-foreground/50 mb-4" />
                     <h3 className="text-xl font-semibold">Camera is off</h3>
-                    <p className="text-muted-foreground">Press the "Start Camera" button to begin.</p>
+                    <p className="text-muted-foreground">Press "Start Camera" or upload an image.</p>
                 </div>
             )}
+            {detectionState === 'stopped' && hasCameraPermission !== false && children}
         </div>
       )}
 
@@ -177,7 +194,7 @@ export default function EmojiCam({
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
           <AlertCircle className="h-12 w-12 text-destructive" />
           <h3 className="mt-4 text-lg font-semibold">An Error Occurred</h3>
-          <p className="mt-2 text-sm text-muted-foreground">Could not start camera.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Could not start camera or process image.</p>
         </div>
       )}
     </div>

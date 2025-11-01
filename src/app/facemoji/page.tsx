@@ -8,7 +8,7 @@ import EmojiCam, { type FaceDetection } from '@/components/emoji-cam';
 import type { Emotion, EmotionEmojiMap, EmotionSoundMap } from '@/lib/types';
 import { emotionColors, ALL_EMOTIONS } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Camera, CameraOff, Download, LoaderCircle, RotateCw } from 'lucide-react';
+import { Camera, CameraOff, Download, LoaderCircle, RotateCw, ImageUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,7 +18,7 @@ const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
 const initialEmojiMap: EmotionEmojiMap = {
   neutral: '😐',
-  happy: '😀',
+  happy: '🙂',
   laughing: '😂',
   sad: '😢',
   angry: '😡',
@@ -76,6 +76,7 @@ export default function App() {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const audioRef = React.useRef<HTMLAudioElement>(null);
   const emojiDisplayRef = React.useRef<HTMLDivElement>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
   const { toast } = useToast();
@@ -86,6 +87,25 @@ export default function App() {
   const [currentEmoji, setCurrentEmoji] = React.useState<string>(initialEmojiMap.neutral);
   const [currentBgColor, setCurrentBgColor] = React.useState<string>(emotionColors.neutral);
   const [isAnimating, setIsAnimating] = React.useState(false);
+  const [uploadedImage, setUploadedImage] = React.useState<string | null>(null);
+
+  const getDominantEmotion = React.useCallback((expressions: faceapi.FaceExpressions): Emotion => {
+    if (expressions.happy > 0.95) {
+      return 'laughing';
+    }
+    if (expressions.fearful > 0.2 && expressions.fearful > expressions.surprised) {
+      return 'fearful';
+    }
+    let dominantEmotion: Emotion = 'neutral';
+    let maxScore = 0;
+    for (const [emotion, score] of Object.entries(expressions)) {
+      if (score > maxScore) {
+        maxScore = score;
+        dominantEmotion = emotion as Emotion;
+      }
+    }
+    return dominantEmotion;
+  }, []);
 
   React.useEffect(() => {
     const loadAssets = async () => {
@@ -118,6 +138,35 @@ export default function App() {
     };
     loadAssets();
   }, [toast]);
+  
+  const triggerAnimation = (emotion: Emotion, step: 'first' | 'second' | 'single') => {
+    setCurrentEmoji(emojiMap[emotion] || initialEmojiMap[emotion]);
+    setCurrentBgColor(emotionColors[emotion]);
+    setIsAnimating(true);
+    
+    if (audioRef.current && soundMap && soundMap[emotion]) {
+        audioRef.current.src = soundMap[emotion];
+        audioRef.current.play().catch(err => console.error("Failed to play sound:", err));
+    }
+
+    setTimeout(() => {
+      setIsAnimating(false);
+      
+      if (step !== 'single') {
+        setCurrentEmoji(initialEmojiMap.neutral);
+        setCurrentBgColor(emotionColors.neutral);
+      }
+
+      if (step === 'first') {
+        setReactionStep('AWAITING_SECOND');
+      } else if (step === 'second') {
+        setReactionStep('COMPLETED');
+      } else {
+        // After single animation, go back to awaiting first
+        setReactionStep('AWAITING_FIRST');
+      }
+    }, 5000);
+  };
 
   const handleDetectionChange = (faces: FaceDetection[]) => {
     if (faces.length === 0) return;
@@ -142,32 +191,51 @@ export default function App() {
       }
     }
   };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !isModelsLoaded) return;
   
-  const triggerAnimation = (emotion: Emotion, step: 'first' | 'second') => {
-    setCurrentEmoji(emojiMap[emotion] || initialEmojiMap[emotion]);
-    setCurrentBgColor(emotionColors[emotion]);
-    setIsAnimating(true);
-    
-    if (audioRef.current && soundMap && soundMap[emotion]) {
-        audioRef.current.src = soundMap[emotion];
-        audioRef.current.play().catch(err => console.error("Failed to play sound:", err));
+    handleReset();
+    setDetectionState('initializing'); // Show loading state
+  
+    const imageUrl = URL.createObjectURL(file);
+    setUploadedImage(imageUrl);
+  
+    const image = await faceapi.bufferToImage(file);
+    const detections = await faceapi
+      .detectAllFaces(image, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.5 }))
+      .withFaceLandmarks()
+      .withFaceExpressions();
+  
+    setDetectionState('stopped'); // Reset state after detection
+  
+    if (detections.length > 0) {
+      const primaryDetection = detections[0];
+      const emotion = getDominantEmotion(primaryDetection.expressions);
+      const reactionData: ReactionData = {
+        emotion,
+        expressions: primaryDetection.expressions,
+      };
+      setFirstReaction(reactionData); // Store for download
+      setSecondReaction(null); // Clear second reaction
+      setReactionStep('ANIMATING_FIRST'); // Start animation
+      triggerAnimation(emotion, 'single'); // Use 'single' step for uploads
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Detection Failed',
+        description: 'Could not find a face in the uploaded image.',
+      });
+      setUploadedImage(null);
+      setReactionStep('AWAITING_FIRST');
     }
-
-    setTimeout(() => {
-      setIsAnimating(false);
-      setCurrentEmoji(initialEmojiMap.neutral);
-      setCurrentBgColor(emotionColors.neutral);
-
-      if (step === 'first') {
-        setReactionStep('AWAITING_SECOND');
-      } else if (step === 'second') {
-        setReactionStep('COMPLETED');
-      }
-    }, 5000);
   };
+
 
   const startVideo = async () => {
     if (detectionState === 'running' || !isModelsLoaded) return;
+    handleReset();
     setDetectionState('initializing');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: {} });
@@ -226,7 +294,7 @@ export default function App() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'black';
-    ctx.fillText(emojiMap[emotion], width / 4, height / 2);
+    ctx.fillText(emojiMap[emotion] || initialEmojiMap[emotion], width / 4, height / 2);
 
     // Draw Analysis
     const analysisX = width / 2 + 50;
@@ -281,6 +349,10 @@ const handleReset = () => {
     setCurrentEmoji(initialEmojiMap.neutral);
     setCurrentBgColor(emotionColors.neutral);
     setIsAnimating(false);
+    setUploadedImage(null);
+    if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+    }
     if (isModelsLoaded) {
       setReactionStep('AWAITING_FIRST');
     } else {
@@ -290,21 +362,27 @@ const handleReset = () => {
 
 
   const getInstructionText = () => {
-    if (detectionState !== 'running') {
-      if (reactionStep === 'LOADING_ASSETS') return 'Loading AI assets & sounds...';
-      return 'Start the camera to begin.';
+    if (detectionState === 'initializing' && !uploadedImage) return 'Initializing...';
+    if (reactionStep === 'LOADING_ASSETS') return 'Loading AI assets & sounds...';
+    if (detectionState !== 'running' && !uploadedImage) {
+      return 'Start camera or upload an image.';
     }
+    if (uploadedImage && detectionState !== 'running') {
+        if(isAnimating) return 'Great reaction!';
+        return 'Upload another image?';
+    }
+
     switch(reactionStep) {
-      case 'LOADING_ASSETS': return 'Loading AI assets & sounds...';
       case 'AWAITING_FIRST': return 'Show me your first reaction!';
       case 'ANIMATING_FIRST': return 'Great reaction!';
       case 'AWAITING_SECOND': return 'Now, show me another reaction!';
       case 'ANIMATING_SECOND': return 'Awesome second reaction!';
-      case 'COMPLETED': return 'All done! You can download your last Moji or reset for a new session.';
+      case 'COMPLETED': return 'All done! You can download your last Moji or reset.';
+      default: return 'Ready when you are!';
     }
   }
   
-  const isLoading = reactionStep === 'LOADING_ASSETS' || detectionState === 'initializing';
+  const isLoading = reactionStep === 'LOADING_ASSETS' || (detectionState === 'initializing' && !uploadedImage);
 
   return (
     <div className="flex h-screen w-full flex-col bg-background">
@@ -371,11 +449,28 @@ const handleReset = () => {
                 detectionState={detectionState}
                 hasCameraPermission={hasCameraPermission}
                 isDetecting={(reactionStep === 'AWAITING_FIRST' || reactionStep === 'AWAITING_SECOND') && detectionState === 'running'}
-            />
+                uploadedImage={uploadedImage}
+            >
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
+                    <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleImageUpload}
+                        accept="image/png, image/jpeg, image/jpg"
+                        className="hidden"
+                    />
+                    <Button
+                        size="lg"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={!isModelsLoaded || isLoading || detectionState === 'running'}
+                    >
+                        <ImageUp />
+                        Upload Image
+                    </Button>
+                </div>
+            </EmojiCam>
         </div>
       </main>
     </div>
   );
 }
-
-    
