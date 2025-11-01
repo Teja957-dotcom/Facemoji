@@ -64,6 +64,8 @@ export default function App() {
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
   const { toast } = useToast();
   const [isAnimating, setIsAnimating] = React.useState(false);
+  const previousEmotionRef = React.useRef<Emotion>();
+
 
   React.useEffect(() => {
     const loadModels = async () => {
@@ -84,18 +86,14 @@ export default function App() {
     loadModels();
   }, []);
 
-  const previousEmotionRef = React.useRef<Emotion>();
 
   React.useEffect(() => {
-    if (dominantEmotion !== 'neutral' && previousEmotionRef.current !== dominantEmotion) {
+    if (dominantEmotion !== previousEmotionRef.current && dominantEmotion !== 'neutral') {
       setIsAnimating(true);
-      const timer = setTimeout(() => {
-        setIsAnimating(false);
-        setDominantEmotion('neutral');
-      }, 5000); // Animation duration
+      const timer = setTimeout(() => setIsAnimating(false), 800); // Corresponds to animation duration
+      previousEmotionRef.current = dominantEmotion;
       return () => clearTimeout(timer);
     }
-    previousEmotionRef.current = dominantEmotion;
   }, [dominantEmotion]);
 
   const handleDetectionChange = (faces: FaceDetection[], state: DetectionState) => {
@@ -105,8 +103,10 @@ export default function App() {
       if (primaryFace.dominantEmotion !== dominantEmotion) {
         setDominantEmotion(primaryFace.dominantEmotion);
       }
-    } else if (faces.length === 0) {
+    } else if (state === 'running' && faces.length === 0) {
+      // If detection is running but no faces are found, revert to neutral
       setDominantEmotion('neutral');
+      previousEmotionRef.current = 'neutral';
     }
   };
 
@@ -191,6 +191,7 @@ export default function App() {
 
   const currentEmoji = emojiMap[dominantEmotion] || emojiMap.neutral;
   const bgColor = emotionColors[dominantEmotion] || emotionColors.neutral;
+  const showFloatingEmojis = isAnimating && dominantEmotion !== 'neutral';
 
   return (
     <div className="flex h-screen w-full flex-col bg-background">
@@ -203,7 +204,7 @@ export default function App() {
           className="relative flex flex-1 flex-col items-center justify-center bg-gradient-animation p-8 md:w-1/2"
           style={{ background: bgColor }}
         >
-          <FloatingEmojis isAnimating={isAnimating} />
+          <FloatingEmojis isAnimating={showFloatingEmojis} />
           <div className="relative flex items-center justify-center w-full h-full">
             <span className={cn(
               "main-emoji text-[20vw] drop-shadow-2xl",
