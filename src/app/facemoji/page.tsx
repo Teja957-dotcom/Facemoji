@@ -36,6 +36,13 @@ export default function App() {
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
   const { toast } = useToast();
+  const [isClient, setIsClient] = React.useState(false);
+
+  React.useEffect(() => {
+    // This ensures the component is only rendered on the client
+    setIsClient(true);
+  }, []);
+
 
   React.useEffect(() => {
     const loadModels = async () => {
@@ -118,14 +125,16 @@ export default function App() {
           className="flex flex-1 flex-col items-center justify-center bg-gradient-animation p-8 md:w-1/2"
           style={{ background: bgColor }}
         >
-          <Canvas camera={{ position: [0, 0, 5], fov: 45 }} className="w-full h-full">
-            <ambientLight intensity={1.5} />
-            <directionalLight position={[10, 10, 5]} intensity={1} />
-            <React.Suspense fallback={null}>
-                <EmojiModel emotion={dominantEmotion} />
-            </React.Suspense>
-            <OrbitControls enableZoom={false} enablePan={false} />
-          </Canvas>
+          {isClient && (
+            <Canvas camera={{ position: [0, 0, 5], fov: 45 }} className="w-full h-full">
+              <ambientLight intensity={1.5} />
+              <directionalLight position={[10, 10, 5]} intensity={1} />
+              <React.Suspense fallback={null}>
+                  <EmojiModel emotion={dominantEmotion} />
+              </React.Suspense>
+              <OrbitControls enableZoom={false} enablePan={false} />
+            </Canvas>
+          )}
           <div className="absolute bottom-8 flex gap-4">
             {detectionState !== 'running' ? (
                 <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || detectionState === 'initializing'}>
