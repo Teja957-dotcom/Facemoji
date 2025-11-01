@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
 import { Progress } from './ui/progress';
 import { Badge } from './ui/badge';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 type DetectionState =
   | 'idle'
@@ -24,16 +25,6 @@ type DetectionState =
   | 'stopped'
   | 'error';
 
-const emojiMap: EmotionEmojiMap = {
-  neutral: '😐',
-  happy: '🙂',
-  sad: '😢',
-  angry: '😡',
-  surprised: '😮',
-  disgusted: '🤢',
-  fearful: '😨',
-};
-
 type FaceDetection = {
   detection: faceapi.Detection;
   expressions: faceapi.FaceExpressions;
@@ -42,15 +33,23 @@ type FaceDetection = {
 
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
-export default function EmojiCam({ onEmotionChange }: { onEmotionChange: (emotion: Emotion | null) => void }) {
+export default function EmojiCam({
+  onEmotionChange,
+  emojiMap,
+}: {
+  onEmotionChange: (emotion: Emotion | null) => void;
+  emojiMap: EmotionEmojiMap;
+}) {
   const videoRef = React.useRef<HTMLVideoElement>(null);
-  const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const [detectionState, setDetectionState] =
     React.useState<DetectionState>('idle');
   const [errorMessage, setErrorMessage] = React.useState('');
   const [detectedFaces, setDetectedFaces] = React.useState<FaceDetection[]>([]);
   const detectionIntervalRef = React.useRef<NodeJS.Timeout>();
   const { toast } = useToast();
+  const [hasCameraPermission, setHasCameraPermission] = React.useState<
+    boolean | undefined
+  >(undefined);
 
   const loadModels = React.useCallback(async () => {
     setDetectionState('loading_models');
@@ -82,8 +81,10 @@ export default function EmojiCam({ onEmotionChange }: { onEmotionChange: (emotio
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
+      setHasCameraPermission(true);
     } catch (error) {
       console.error('Camera access denied:', error);
+      setHasCameraPermission(false);
       setErrorMessage('Camera access denied. Please enable camera permissions in your browser settings.');
       setDetectionState('error');
     }
@@ -133,8 +134,7 @@ export default function EmojiCam({ onEmotionChange }: { onEmotionChange: (emotio
 
   const handleDownload = () => {
     const video = videoRef.current;
-    const canvas = canvasRef.current;
-    if (!video || !canvas || detectedFaces.length === 0) {
+    if (!video || detectedFaces.length === 0) {
       toast({
         variant: 'destructive',
         title: 'Cannot Download',
@@ -173,13 +173,14 @@ export default function EmojiCam({ onEmotionChange }: { onEmotionChange: (emotio
       description: 'Your FaceMoji has been saved.',
     });
   };
-
+  
   React.useEffect(() => {
+    startVideo();
     return () => {
       stopVideo();
     };
-  }, [stopVideo]);
-  
+  }, [startVideo, stopVideo]);
+
   const dominantFace = detectedFaces.length > 0 ? detectedFaces[0] : null;
 
   return (
@@ -192,7 +193,6 @@ export default function EmojiCam({ onEmotionChange }: { onEmotionChange: (emotio
         playsInline
         className="h-full w-full object-cover"
       ></video>
-      <canvas ref={canvasRef} className="absolute inset-0" />
       {detectedFaces.map((face, i) => (
         <div
           key={i}
@@ -212,23 +212,41 @@ export default function EmojiCam({ onEmotionChange }: { onEmotionChange: (emotio
           </span>
         </div>
       ))}
-
+      {hasCameraPermission === false && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
+          <Alert variant="destructive" className="max-w-md">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Camera Access Denied</AlertTitle>
+            <AlertDescription>
+              Please enable camera permissions in your browser settings to use
+              this feature.
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
       <div className="absolute inset-0 flex items-center justify-center bg-black/30 p-4 opacity-0 transition-opacity hover:opacity-100">
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          {(detectionState === 'idle' || detectionState === 'stopped' || detectionState === 'error') && (
-            <Button
-              size="lg"
-              onClick={startVideo}
-              disabled={detectionState === 'loading_models' || detectionState === 'initializing'}
-            >
-              {detectionState === 'loading_models' || detectionState === 'initializing' ? (
-                <LoaderCircle className="animate-spin" />
-              ) : (
-                <Camera />
-              )}
-              Start Camera
-            </Button>
-          )}
+        <div className="flex flex-col items-center gap-4 sm:flex-row">
+          {(detectionState === 'idle' ||
+            detectionState === 'stopped' ||
+            detectionState === 'error') &&
+            hasCameraPermission !== false && (
+              <Button
+                size="lg"
+                onClick={startVideo}
+                disabled={
+                  detectionState === 'loading_models' ||
+                  detectionState === 'initializing'
+                }
+              >
+                {detectionState === 'loading_models' ||
+                detectionState === 'initializing' ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <Camera />
+                )}
+                Start Camera
+              </Button>
+            )}
 
           {detectionState === 'running' && (
             <>
@@ -236,7 +254,11 @@ export default function EmojiCam({ onEmotionChange }: { onEmotionChange: (emotio
                 <CameraOff />
                 Stop Camera
               </Button>
-              <Button size="lg" onClick={handleDownload} className="bg-accent hover:bg-accent/90 text-accent-foreground">
+              <Button
+                size="lg"
+                onClick={handleDownload}
+                className="bg-accent text-accent-foreground hover:bg-accent/90"
+              >
                 <Download />
                 Download
               </Button>
@@ -244,37 +266,47 @@ export default function EmojiCam({ onEmotionChange }: { onEmotionChange: (emotio
           )}
         </div>
       </div>
-      
-      {detectionState === 'error' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 text-center p-4">
-            <AlertCircle className="h-12 w-12 text-destructive" />
-            <h3 className="mt-4 text-lg font-semibold">An Error Occurred</h3>
-            <p className="mt-2 text-sm text-muted-foreground">{errorMessage}</p>
-            <Button onClick={startVideo} className="mt-6">Try Again</Button>
+
+      {detectionState === 'error' && hasCameraPermission !== false && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
+          <AlertCircle className="h-12 w-12 text-destructive" />
+          <h3 className="mt-4 text-lg font-semibold">An Error Occurred</h3>
+          <p className="mt-2 text-sm text-muted-foreground">{errorMessage}</p>
+          <Button onClick={startVideo} className="mt-6">
+            Try Again
+          </Button>
         </div>
       )}
 
       {detectionState === 'running' && detectedFaces.length > 0 && (
-          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-80 rounded-lg bg-card/80 p-4 shadow-lg backdrop-blur-sm animate-in fade-in">
-              <div className="flex items-center gap-2 mb-2">
-                <Users className="text-primary"/>
-                <h4 className="font-semibold">Emotion Analysis</h4>
-                <Badge variant="secondary" className="ml-auto">{detectedFaces.length} Face(s)</Badge>
-              </div>
-              {dominantFace && (
-                <div className="space-y-2">
-                {Object.entries(dominantFace.expressions).sort(([,a],[,b]) => b-a).map(([emotion, score]) => (
-                    <div key={emotion}>
-                        <div className="flex justify-between text-sm mb-1">
-                            <span className="capitalize text-muted-foreground">{emotion}</span>
-                            <span className="font-medium">{(score * 100).toFixed(1)}%</span>
-                        </div>
-                        <Progress value={score * 100} className="h-2"/>
+        <div className="animate-in fade-in absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-80 rounded-lg bg-card/80 p-4 shadow-lg backdrop-blur-sm">
+          <div className="mb-2 flex items-center gap-2">
+            <Users className="text-primary" />
+            <h4 className="font-semibold">Emotion Analysis</h4>
+            <Badge variant="secondary" className="ml-auto">
+              {detectedFaces.length} Face(s)
+            </Badge>
+          </div>
+          {dominantFace && (
+            <div className="space-y-2">
+              {Object.entries(dominantFace.expressions)
+                .sort(([, a], [, b]) => b - a)
+                .map(([emotion, score]) => (
+                  <div key={emotion}>
+                    <div className="mb-1 flex justify-between text-sm">
+                      <span className="capitalize text-muted-foreground">
+                        {emotion}
+                      </span>
+                      <span className="font-medium">
+                        {(score * 100).toFixed(1)}%
+                      </span>
                     </div>
+                    <Progress value={score * 100} className="h-2" />
+                  </div>
                 ))}
             </div>
-              )}
-          </div>
+          )}
+        </div>
       )}
     </div>
   );

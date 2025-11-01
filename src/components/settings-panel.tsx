@@ -18,23 +18,33 @@ import { useToast } from '@/hooks/use-toast';
 import { getEmojiSuggestions } from '@/lib/actions';
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
 import { ALL_EMOTIONS } from '@/lib/types';
-import { WandSparkles, LoaderCircle } from 'lucide-react';
+import { WandSparkles, LoaderCircle, Cog } from 'lucide-react';
 
-export function SettingsPanel({ children }: { children: React.ReactNode }) {
-  const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>({
-    neutral: '😐',
-    happy: '🙂',
-    sad: '😢',
-    angry: '😡',
-    surprised: '😮',
-    disgusted: '🤢',
-    fearful: '😨',
-  });
+export function SettingsPanel({
+  emojiMap,
+  setEmojiMap,
+}: {
+  emojiMap: EmotionEmojiMap;
+  setEmojiMap: (newMap: EmotionEmojiMap) => void;
+}) {
+  const [localEmojiMap, setLocalEmojiMap] = React.useState(emojiMap);
   const [isFetching, setIsFetching] = React.useState(false);
   const { toast } = useToast();
 
+  React.useEffect(() => {
+    setLocalEmojiMap(emojiMap);
+  }, [emojiMap]);
+
   const handleInputChange = (emotion: Emotion, value: string) => {
-    setEmojiMap((prev) => ({ ...prev, [emotion]: value }));
+    setLocalEmojiMap((prev) => ({ ...prev, [emotion]: value }));
+  };
+
+  const handleSaveChanges = () => {
+    setEmojiMap(localEmojiMap);
+    toast({
+      title: 'Settings Saved',
+      description: 'Your emoji mappings have been updated.',
+    });
   };
 
   const handleGetSuggestions = async () => {
@@ -49,7 +59,7 @@ export function SettingsPanel({ children }: { children: React.ReactNode }) {
         description: result.error,
       });
     } else {
-      setEmojiMap(result);
+      setLocalEmojiMap(result);
       toast({
         title: 'AI Suggestions Applied',
         description: 'The emoji mappings have been updated with AI suggestions.',
@@ -59,7 +69,11 @@ export function SettingsPanel({ children }: { children: React.ReactNode }) {
 
   return (
     <Sheet>
-      <SheetTrigger asChild>{children}</SheetTrigger>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Settings">
+          <Cog className="h-6 w-6" />
+        </Button>
+      </SheetTrigger>
       <SheetContent className="flex flex-col">
         <SheetHeader>
           <SheetTitle>Settings</SheetTitle>
@@ -75,7 +89,7 @@ export function SettingsPanel({ children }: { children: React.ReactNode }) {
               </Label>
               <Input
                 id={emotion}
-                value={emojiMap[emotion]}
+                value={localEmojiMap[emotion]}
                 onChange={(e) => handleInputChange(emotion, e.target.value)}
                 className="col-span-2"
                 maxLength={2}
@@ -83,11 +97,11 @@ export function SettingsPanel({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </div>
-        <SheetFooter className="mt-auto flex-col-reverse sm:flex-row gap-2 pt-4">
+        <SheetFooter className="mt-auto flex-col-reverse gap-2 pt-4 sm:flex-row">
           <Button
             onClick={handleGetSuggestions}
             disabled={isFetching}
-            className="w-full sm:w-auto bg-accent hover:bg-accent/90 text-accent-foreground"
+            className="w-full bg-accent text-accent-foreground hover:bg-accent/90 sm:w-auto"
           >
             {isFetching ? (
               <LoaderCircle className="animate-spin" />
@@ -97,7 +111,11 @@ export function SettingsPanel({ children }: { children: React.ReactNode }) {
             <span>AI Suggestions</span>
           </Button>
           <SheetClose asChild>
-            <Button type="submit" className="w-full sm:w-auto">
+            <Button
+              type="submit"
+              className="w-full sm:w-auto"
+              onClick={handleSaveChanges}
+            >
               Save Changes
             </Button>
           </SheetClose>
