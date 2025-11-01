@@ -1,0 +1,58 @@
+diff --git a/node_modules/@react-three/fiber/package.json b/node_modules/@react-three/fiber/package.json
+index 4535565..e0d43f0 100644
+--- a/node_modules/@react-three/fiber/package.json
++++ b/node_modules/@react-three/fiber/package.json
+@@ -75,7 +75,7 @@
+     "react-reconciler": ">=0.27.0"
+   },
+   "peerDependencies": {
+-    "react": ">=18.0",
++    "react": ">=18.3.1",
+     "react-dom": ">=18.0",
+     "three": ">=0.137"
+   },
+diff --git a/node_modules/@react-three/fiber/dist/index.js b/node_modules/@react-three/fiber/dist/index.js
+index 468494b..36d4fcd 100644
+--- a/node_modules/@react-three/fiber/dist/index.js
++++ b/node_modules/@react-three/fiber/dist/index.js
+@@ -10,7 +10,7 @@ var React = require('react');
+ var three = require('three');
+ var zustand = require('zustand');
+ var Events = require('./events-776716bd.js');
+-var reconciler = require('react-reconciler');
++var reconciler = require(process.cwd() + '/node_modules/react-reconciler');
+ var modern_async_iterator_symbol_asyncIterator = require('modern-async-iterator.symbol.async-iterator');
+ var scheduler = require('scheduler');
+ var shallow = require('zustand/shallow');
+diff --git a/node_modules/@react-three/fiber/dist/react-three-fiber.esm.js b/node_modules/@react-three/fiber/dist/react-three-fiber.esm.js
+index 929dd21..c8f0293 100644
+--- a/node_modules/@react-three/fiber/dist/react-three-fiber.esm.js
++++ b/node_modules/@react-three/fiber/dist/react-three-fiber.esm.js
+@@ -1,6 +1,6 @@
+ import * as React from 'react';
+ import { useLayoutEffect, useEffect, useMemo, useRef, useState, useCallback, startTransition, useContext, forwardRef, createContext } from 'react';
+-import reconciler from 'react-reconciler';
++import reconciler from 'react-reconciler';
+ import { Group, Matrix4, Quaternion, Vector3, Color, Object3D, Raycaster, Scene, PerspectiveCamera, OrthographicCamera, Camera, WebGLRenderer, sRGBEncoding, LinearEncoding, ACESFilmicToneMapping, NoToneMapping, Clock, EventDispatcher, Texture } from 'three';
+ import { create } from 'zustand';
+ import { flushSync, unstable_batchedUpdates } from 'react-dom';
+@@ -263,7 +263,7 @@ function isClass(obj) {
+ }
+ 
+ const {
+-  $$reconciler: reconciler$1,
++  $$reconciler: reconciler$1
+ } = createRenderer(host);
+ const act = reconciler$1.act;
+ 
+diff --git a/node_modules/@react-three/fiber/dist/events-776716bd.js b/node_modules/@react-three/fiber/dist/events-776716bd.js
+index b8882ce..dd55444 100644
+--- a/node_modules/@react-three/fiber/dist/events-776716bd.js
++++ b/node_modules/@react-three/fiber/dist/events-776716bd.js
+@@ -1,5 +1,5 @@
+ var React = require('react');
+-var reconciler = require('react-reconciler');
++var reconciler = require(process.cwd() + '/node_modules/react-reconciler');
+ var three = require('three');
+ var modern_async_iterator_symbol_asyncIterator = require('modern-async-iterator.symbol.async-iterator');
+ var scheduler = require('scheduler');
