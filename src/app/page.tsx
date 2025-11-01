@@ -39,13 +39,12 @@ export default function LandingPage() {
       className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden p-4"
     >
       <Image
-        src="https://picsum.photos/seed/emojiland/1920/1080"
-        alt="A vibrant, colorful, and cheerful abstract landscape, perfect for an emoji world."
-        layout="fill"
-        objectFit="cover"
+        src="https://picsum.photos/seed/kingdomriver/1920/1080"
+        alt="A fantasy kingdom with farm land and a river floating."
+        fill
         quality={100}
-        className="-z-10"
-        data-ai-hint="vibrant landscape"
+        className="-z-10 object-cover"
+        data-ai-hint="fantasy kingdom"
       />
       <div className="absolute inset-0 bg-black/30 -z-10" />
       
