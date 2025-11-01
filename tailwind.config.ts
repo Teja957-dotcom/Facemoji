@@ -1,4 +1,5 @@
-import type {Config} from 'tailwindcss';
+
+import type { Config } from 'tailwindcss';
 
 export default {
   darkMode: ['class'],
@@ -10,9 +11,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
-        code: ['monospace'],
+        body: ['var(--font-inter)', 'sans-serif'],
+        headline: ['var(--font-inter)', 'sans-serif'],
       },
       colors: {
         background: 'hsl(var(--background))',
@@ -48,23 +48,6 @@ export default {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
-        chart: {
-          '1': 'hsl(var(--chart-1))',
-          '2': 'hsl(var(--chart-2))',
-          '3': 'hsl(var(--chart-3))',
-          '4': 'hsl(var(--chart-4))',
-          '5': 'hsl(var(--chart-5))',
-        },
-        sidebar: {
-          DEFAULT: 'hsl(var(--sidebar-background))',
-          foreground: 'hsl(var(--sidebar-foreground))',
-          primary: 'hsl(var(--sidebar-primary))',
-          'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
-          accent: 'hsl(var(--sidebar-accent))',
-          'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
-          border: 'hsl(var(--sidebar-border))',
-          ring: 'hsl(var(--sidebar-ring))',
-        },
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -88,10 +71,33 @@ export default {
             height: '0',
           },
         },
+        float: {
+          '0%': {
+            transform: 'translateY(0) translateX(0) rotate(0deg)',
+            opacity: '0.8',
+          },
+          '25%': {
+            transform: 'translateY(-20vh) translateX(20vw) rotate(90deg)',
+            opacity: '1',
+          },
+          '50%': {
+            transform: 'translateY(0) translateX(40vw) rotate(180deg)',
+            opacity: '0.8',
+          },
+          '75%': {
+            transform: 'translateY(20vh) translateX(20vw) rotate(270deg)',
+            opacity: '0.7',
+          },
+          '100%': {
+            transform: 'translateY(0) translateX(0) rotate(360deg)',
+            opacity: '0.8',
+          },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        float: 'float 20s infinite linear',
       },
     },
   },

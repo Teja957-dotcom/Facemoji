@@ -1,60 +1,44 @@
+
 'use client';
 
-import dynamic from 'next/dynamic';
-import { Header } from '@/components/header';
-import { Card, CardContent } from '@/components/ui/card';
-import { LoaderCircle } from 'lucide-react';
-import * as React from 'react';
-import type { Emotion, EmotionEmojiMap } from '@/lib/types';
-import { SettingsPanel } from '@/components/settings-panel';
+import { Button } from '@/components/ui/button';
+import { ArrowRight } from 'lucide-react';
 
-const EmojiCam = dynamic(() => import('@/components/emoji-cam'), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-full w-full items-center justify-center">
-      <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
-      <span className="ml-4 text-lg text-muted-foreground">Starting camera...</span>
-    </div>
-  ),
-});
+const emojis = ['😀', '😂', '😍', '🥳', '😎', '🤩', '🤯', '😱', '😡', '😢'];
 
-const emotionBackgroundColors: Record<Emotion, string> = {
-  happy: 'bg-yellow-200/30',
-  sad: 'bg-blue-200/30',
-  angry: 'bg-red-200/30',
-  surprised: 'bg-purple-200/30',
-  disgusted: 'bg-green-200/30',
-  fearful: 'bg-gray-400/30',
-  neutral: 'bg-gray-200/30',
-};
-
-export default function Home() {
-  const [dominantEmotion, setDominantEmotion] = React.useState<Emotion | null>(null);
-  const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>({
-    neutral: '😐',
-    happy: '🙂',
-    sad: '😢',
-    angry: '😡',
-    surprised: '😮',
-    disgusted: '🤢',
-    fearful: '😨',
-  });
-
-  const backgroundClass = dominantEmotion ? emotionBackgroundColors[dominantEmotion] : 'bg-background';
-
+export default function LandingPage() {
   return (
-    <div className={`flex min-h-screen w-full flex-col transition-colors duration-500 ${backgroundClass}`}>
-      <Header>
-        <SettingsPanel emojiMap={emojiMap} setEmojiMap={setEmojiMap} />
-      </Header>
-      <div className="flex flex-1 items-center justify-center p-4 sm:p-6 md:p-8">
-        <Card className="w-full max-w-4xl shadow-2xl">
-          <CardContent className="p-2 sm:p-4">
-            <div className="aspect-[4/3] w-full overflow-hidden rounded-md bg-secondary">
-              <EmojiCam onEmotionChange={setDominantEmotion} emojiMap={emojiMap} />
-            </div>
-          </CardContent>
-        </Card>
+    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-background p-4">
+      {emojis.map((emoji, index) => (
+        <div
+          key={index}
+          className="emoji-float absolute text-4xl sm:text-5xl md:text-6xl"
+          style={
+            {
+              '--i': index + 1,
+              left: `${Math.random() * 90}%`,
+              top: `${Math.random() * 90}%`,
+              animationDelay: `${Math.random() * -20}s`,
+              animationDuration: `${10 + Math.random() * 10}s`,
+              transform: `scale(${0.5 + Math.random() * 1.5})`,
+            } as React.CSSProperties
+          }
+        >
+          {emoji}
+        </div>
+      ))}
+
+      <div className="relative z-10 flex flex-col items-center text-center">
+        <h1 className="font-headline text-5xl font-extrabold tracking-tighter text-primary sm:text-6xl md:text-7xl lg:text-8xl">
+          Welcome to Mojis
+        </h1>
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:text-xl md:text-2xl">
+          Create amazing emojis from your facial expressions. A new way to express yourself, powered by AI.
+        </p>
+        <Button size="lg" className="mt-8">
+          Get Started
+          <ArrowRight className="ml-2" />
+        </Button>
       </div>
     </div>
   );
