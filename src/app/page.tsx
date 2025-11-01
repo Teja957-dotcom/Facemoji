@@ -20,8 +20,6 @@ export default function LandingPage() {
   const [emojiStyles, setEmojiStyles] = React.useState<EmojiStyle[]>([]);
 
   React.useEffect(() => {
-    // This code runs only on the client, after the component has mounted.
-    // This avoids the hydration mismatch error.
     const styles = emojis.map((_, index) => ({
       '--i': index + 1,
       left: `${Math.random() * 90}%`,
@@ -35,7 +33,11 @@ export default function LandingPage() {
 
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-emoji-world-background bg-cover bg-center p-4"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-cover bg-center p-4"
+      style={{
+        backgroundImage:
+          "url('https://images.unsplash.com/photo-1620021392901-2244a375445c?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')",
+      }}
       data-ai-hint="emoji world landscape"
     >
       <div className="absolute inset-0 bg-black/30" />
