@@ -45,7 +45,7 @@ export default function EmojiCam({
   const isDetectingRef = React.useRef<boolean>(false);
 
   const runDetection = React.useCallback(async () => {
-    if (isDetectingRef.current || !videoRef.current || videoRef.current.paused || video.current.ended) {
+    if (isDetectingRef.current || !videoRef.current || videoRef.current.paused || videoRef.current.ended) {
       animationFrameRef.current = requestAnimationFrame(runDetection);
       return;
     }
