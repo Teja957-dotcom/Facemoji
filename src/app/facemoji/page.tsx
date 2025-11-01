@@ -3,11 +3,11 @@ import * as React from 'react';
 import * as faceapi from 'face-api.js';
 import { Header } from '@/components/header';
 import { SettingsPanel } from '@/components/settings-panel';
-import EmojiCam from '@/components/emoji-cam';
+import EmojiCam, { type FaceDetection } from '@/components/emoji-cam';
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
 import { emotionColors } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Camera, CameraOff, Download, LoaderCircle } from 'lucide-react';
+import { Camera, CameraOff, Download, LoaderCircle, RotateCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
@@ -70,7 +70,7 @@ FloatingEmojis.displayName = 'FloatingEmojis';
 export default function App() {
   const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>(initialEmojiMap);
   const [soundMap, setSoundMap] = React.useState<Record<Emotion, string> | null>(null);
-  const [detectionState, setDetectionState] = React.useState<DetectionState>('loading_models');
+  const [detectionState, setDetectionState] = React.useState<'idle' |'loading_models' | 'initializing' | 'running' | 'stopped' | 'error'>('loading_models');
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const audioRef = React.useRef<HTMLAudioElement>(null);
   const emojiDisplayRef = React.useRef<HTMLDivElement>(null);
@@ -280,6 +280,22 @@ export default function App() {
     });
 };
 
+const handleReset = () => {
+  stopVideo();
+  setFirstReaction(null);
+  setSecondReaction(null);
+  setCurrentEmoji(initialEmojiMap.neutral);
+  setCurrentBgColor(emotionColors.neutral);
+  setIsAnimating(false);
+  setReactionStep('AWAITING_FIRST');
+  // Automatically restart the camera for a smooth user experience
+  startVideo();
+  toast({
+    title: 'Session Reset',
+    description: 'Ready to capture new reactions!',
+  });
+};
+
   const getInstructionText = () => {
     if (detectionState !== 'running') {
       if (reactionStep === 'LOADING_ASSETS') return 'Loading AI assets...';
@@ -291,7 +307,7 @@ export default function App() {
       case 'ANIMATING_FIRST': return 'Great reaction!';
       case 'AWAITING_SECOND': return 'Now, show me another reaction!';
       case 'ANIMATING_SECOND': return 'Awesome second reaction!';
-      case 'COMPLETED': return 'All done! You can download your last Moji or restart the page for a new session.';
+      case 'COMPLETED': return 'All done! You can download your last Moji or reset for a new session.';
     }
   }
 
@@ -341,6 +357,15 @@ export default function App() {
             >
               <Download />
               Download Moji
+            </Button>
+            <Button 
+              size="lg" 
+              variant="outline" 
+              onClick={handleReset}
+              disabled={reactionStep === 'LOADING_ASSETS' || isAnimating }
+            >
+              <RotateCw />
+              Reset
             </Button>
           </div>
         </div>
