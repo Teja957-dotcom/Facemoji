@@ -118,6 +118,9 @@ export default function EmojiCam({
     }
   }, [detectionState, runDetection]);
 
+  const primaryFace = detectedFaces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
+
+
   return (
     <div ref={containerRef} className="relative h-full w-full bg-secondary rounded-lg overflow-hidden shadow-lg">
       <video
@@ -128,6 +131,43 @@ export default function EmojiCam({
         className="absolute h-full w-full object-cover"
         style={{ transform: 'scaleX(-1)' }}
       />
+      
+      {detectedFaces.map((face, i) => (
+        <div
+          key={i}
+          className="absolute text-4xl"
+          style={{
+            left: face.detection.box.x,
+            top: face.detection.box.y - 40,
+          }}
+        >
+          {emojiMap[face.dominantEmotion]}
+        </div>
+      ))}
+      
+      {primaryFace && (
+        <div
+            className="absolute rounded-lg border-2 border-primary p-2 bg-background/50 backdrop-blur-sm"
+            style={{
+                width: primaryFace.detection.box.width,
+                height: primaryFace.detection.box.height,
+                left: primaryFace.detection.box.x,
+                top: primaryFace.detection.box.y,
+            }}
+        >
+            <div className="absolute -bottom-24 left-0 w-full bg-background/80 p-2 rounded-lg text-xs">
+                <h4 className="font-bold mb-1">Emotion Analysis</h4>
+                {Object.entries(primaryFace.expressions).map(([emotion, score]) => (
+                    <div key={emotion} className="flex items-center gap-2">
+                        <span className="w-16 capitalize text-muted-foreground">{emotion}</span>
+                        <Progress value={score * 100} className="h-1.5" />
+                    </div>
+                ))}
+            </div>
+        </div>
+      )}
+
+
       {(detectionState === 'stopped' || detectionState === 'loading_models' || detectionState === 'initializing' || hasCameraPermission === false) && (
          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
             {detectionState === 'loading_models' && (
@@ -152,6 +192,13 @@ export default function EmojiCam({
                     </AlertDescription>
                 </Alert>
             )}
+            {detectionState === 'stopped' && hasCameraPermission !== false && (
+                <div className='flex flex-col items-center justify-center'>
+                    <Camera className="h-16 w-16 text-muted-foreground/50 mb-4" />
+                    <h3 className="text-xl font-semibold">Camera is off</h3>
+                    <p className="text-muted-foreground">Press the "Start Camera" button to begin.</p>
+                </div>
+            )}
         </div>
       )}
 
@@ -164,6 +211,13 @@ export default function EmojiCam({
             Try Again
           </Button>
         </div>
+      )}
+
+      {detectionState === 'running' && detectedFaces.length > 1 && (
+        <Badge variant="secondary" className="absolute top-4 left-4">
+            <Users className="mr-2" />
+            {detectedFaces.length} Faces Detected
+        </Badge>
       )}
     </div>
   );
