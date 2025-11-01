@@ -94,3 +94,34 @@ body {
 .bg-gradient-animation {
   transition: background 1s ease-in-out;
 }
+
+@keyframes jump {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-40px);
+  }
+}
+
+.animate-jump {
+  animation: jump 0.8s ease-in-out 2;
+}
+
+@keyframes float-up {
+  from {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-100vh);
+    opacity: 0;
+  }
+}
+
+.floating-emoji {
+  animation-name: float-up;
+  animation-timing-function: linear;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
