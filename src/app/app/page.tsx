@@ -100,17 +100,16 @@ export default function App() {
       toast({
         variant: 'destructive',
         title: 'Cannot Download',
-        description: 'No emoji to download.',
+        description: 'No active face detection to download.',
       });
       return;
     }
   
     const tempCanvas = document.createElement('canvas');
     const emojiSpan = emojiElement.querySelector('span');
-  
     if (!emojiSpan) return;
   
-    // To get a high-resolution image, we'll render at a larger size.
+    // High-resolution rendering
     const scale = 2;
     const width = 1024;
     const height = 512;
@@ -122,26 +121,26 @@ export default function App() {
   
     ctx.scale(scale, scale);
   
-    // Background for the whole canvas
+    // Background color from the live view
     const computedStyle = window.getComputedStyle(emojiElement);
     ctx.fillStyle = computedStyle.backgroundColor;
     ctx.fillRect(0, 0, width, height);
   
-    // --- Draw Emoji on the left half ---
+    // --- 1. Draw Emoji on the left half ---
     const emojiStyle = window.getComputedStyle(emojiSpan);
-    ctx.font = `${parseFloat(emojiStyle.fontSize) * 2}px ${emojiStyle.fontFamily}`;
+    ctx.font = `200px ${emojiStyle.fontFamily}`; // Fixed large size for clarity
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = emojiStyle.color;
     ctx.fillText(emojiSpan.innerText, width / 4, height / 2);
   
-    // --- Draw Analysis on the right half ---
+    // --- 2. Draw Analysis on the right half ---
     const analysisX = width / 2 + 50;
-    const analysisY = 80;
+    const analysisY = 60;
     const analysisWidth = width / 2 - 100;
   
-    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim();
-    ctx.font = 'bold 24px Inter, sans-serif';
+    ctx.fillStyle = 'black'; // Use black for better contrast on the colored background
+    ctx.font = 'bold 28px Inter, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText('Emotion Analysis', analysisX, analysisY);
@@ -151,24 +150,26 @@ export default function App() {
       const sortedEmotions = Object.entries(expressions).sort(([, a], [, b]) => b - a);
       
       let currentY = analysisY + 60;
-      const barHeight = 16;
-      const progressBg = getComputedStyle(document.documentElement).getPropertyValue('--secondary').trim();
-      const progressFg = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+      const barHeight = 18;
+      
+      // Define static colors for the progress bar for consistency
+      const progressBg = '#e0e0e0'; // Light grey
+      const progressFg = '#3b82f6'; // Blue
   
       sortedEmotions.forEach(([emotion, score]) => {
         // Draw emotion label
-        ctx.font = '16px Inter, sans-serif';
-        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted-foreground').trim();
+        ctx.font = '18px Inter, sans-serif';
+        ctx.fillStyle = '#333'; // Dark grey for text
         ctx.fillText(emotion.charAt(0).toUpperCase() + emotion.slice(1), analysisX, currentY);
   
-        // Draw score
-        ctx.font = '16px Inter, sans-serif';
-        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim();
+        // Draw score as percentage
+        ctx.font = 'bold 18px Inter, sans-serif';
+        ctx.fillStyle = '#000'; // Black for score
         ctx.textAlign = 'right';
         ctx.fillText(`${(score * 100).toFixed(1)}%`, analysisX + analysisWidth, currentY);
-        ctx.textAlign = 'left';
+        ctx.textAlign = 'left'; // Reset alignment
   
-        currentY += 25;
+        currentY += 30; // Space for the progress bar
   
         // Draw progress bar background
         ctx.fillStyle = progressBg;
@@ -178,10 +179,11 @@ export default function App() {
         ctx.fillStyle = progressFg;
         ctx.fillRect(analysisX, currentY, analysisWidth * score, barHeight);
   
-        currentY += 40;
+        currentY += 40; // Space for the next entry
       });
     }
   
+    // Trigger download
     const link = document.createElement('a');
     link.download = `facemoji-${dominantEmotion}.png`;
     link.href = tempCanvas.toDataURL('image/png');
