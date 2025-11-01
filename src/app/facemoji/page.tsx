@@ -402,7 +402,7 @@ const handleReset = () => {
               <p className="text-lg font-semibold text-gray-800">{getInstructionText()}</p>
             </CardContent>
           </Card>
-          <div className="relative flex items-center justify-center w-full h-full">
+          <div className="relative flex flex-1 items-center justify-center w-full h-full">
             <span className={cn(
               "main-emoji text-[20vw] drop-shadow-2xl",
               isAnimating && (currentEmoji === '😂' ? "animate-bounce" : "animate-jump")
@@ -410,52 +410,54 @@ const handleReset = () => {
               {currentEmoji}
             </span>
           </div>
-          <div className="flex gap-4 mt-auto absolute bottom-8">
-            <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleImageUpload}
-                accept="image/png, image/jpeg, image/jpg"
-                className="hidden"
-            />
-            {detectionState !== 'running' ? (
-                <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || isLoading}>
-                    {isLoading ? <LoaderCircle className="animate-spin" /> : <Camera />}
-                    Start Camera
+          <Card className="bg-white/30 backdrop-blur-sm border-none shadow-lg w-full max-w-md">
+            <CardContent className="p-4 flex flex-wrap items-center justify-center gap-2">
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleImageUpload}
+                    accept="image/png, image/jpeg, image/jpg"
+                    className="hidden"
+                />
+                {detectionState !== 'running' ? (
+                    <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || isLoading}>
+                        {isLoading ? <LoaderCircle className="animate-spin" /> : <Camera />}
+                        Start Camera
+                    </Button>
+                ) : (
+                    <Button size="lg" onClick={() => { stopVideo(); }} variant="destructive">
+                        <CameraOff />
+                        Stop Camera
+                    </Button>
+                )}
+                 <Button
+                    size="lg"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={!isModelsLoaded || isLoading || detectionState === 'running'}
+                >
+                    <ImageUp />
+                    Upload Image
                 </Button>
-            ) : (
-                <Button size="lg" onClick={() => { stopVideo(); }} variant="destructive">
-                    <CameraOff />
-                    Stop Camera
+                <Button 
+                    size="lg" 
+                    onClick={handleDownload} 
+                    className="bg-accent text-accent-foreground hover:bg-accent/90" 
+                    disabled={!firstReaction || isAnimating}
+                >
+                  <Download />
+                  Download Moji
                 </Button>
-            )}
-             <Button
-                size="lg"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={!isModelsLoaded || isLoading || detectionState === 'running'}
-            >
-                <ImageUp />
-                Upload Image
-            </Button>
-            <Button 
-                size="lg" 
-                onClick={handleDownload} 
-                className="bg-accent text-accent-foreground hover:bg-accent/90" 
-                disabled={!firstReaction || isAnimating}
-            >
-              <Download />
-              Download Moji
-            </Button>
-            <Button 
-              size="lg" 
-              variant="outline" 
-              onClick={handleReset}
-              disabled={isLoading || isAnimating }
-            >
-              <RotateCw />
-              Reset
-            </Button>
-          </div>
+                <Button 
+                  size="lg" 
+                  variant="outline" 
+                  onClick={handleReset}
+                  disabled={isLoading || isAnimating }
+                >
+                  <RotateCw />
+                  Reset
+                </Button>
+            </CardContent>
+          </Card>
         </div>
         <div className="flex items-center justify-center p-4 md:w-1/2 md:p-8">
             <EmojiCam 
