@@ -7,9 +7,10 @@ import EmojiCam, { type FaceDetection, type DetectionState } from '@/components/
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
 import { emotionColors } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Camera, CameraOff, Download, LoaderCircle } from 'lucide-react';
+import { Camera, CameraOff, Download, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { Card, CardContent } from '@/components/ui/card';
 
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
@@ -24,6 +25,18 @@ const initialEmojiMap: EmotionEmojiMap = {
 };
 
 const floatingEmojiOptions = ['❤️', '⭐', '✨', '🎉', '😂', '😍', '🥳', '😎', '🤩', '🤯'];
+
+type ReactionStep = 
+  | 'AWAITING_FIRST'
+  | 'ANIMATING_FIRST'
+  | 'AWAITING_SECOND'
+  | 'ANIMATING_SECOND'
+  | 'COMPLETED';
+
+type ReactionData = {
+  emotion: Emotion;
+  expressions: faceapi.FaceExpressions;
+};
 
 const FloatingEmojis = React.memo(({ isAnimating }: { isAnimating: boolean }) => {
   if (!isAnimating) return null;
@@ -55,14 +68,18 @@ FloatingEmojis.displayName = 'FloatingEmojis';
 export default function App() {
   const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>(initialEmojiMap);
   const [detectionState, setDetectionState] = React.useState<DetectionState>('loading_models');
-  const [videoRef, emojiDisplayRef] = [React.useRef<HTMLVideoElement>(null), React.useRef<HTMLDivElement>(null)];
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+  const emojiDisplayRef = React.useRef<HTMLDivElement>(null);
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
   const { toast } = useToast();
   
-  const [currentEmotion, setCurrentEmotion] = React.useState<Emotion>('neutral');
+  const [reactionStep, setReactionStep] = React.useState<ReactionStep>('AWAITING_FIRST');
+  const [firstReaction, setFirstReaction] = React.useState<ReactionData | null>(null);
+  const [secondReaction, setSecondReaction] = React.useState<ReactionData | null>(null);
+  const [currentEmoji, setCurrentEmoji] = React.useState<string>(initialEmojiMap.neutral);
+  const [currentBgColor, setCurrentBgColor] = React.useState<string>(emotionColors.neutral);
   const [isAnimating, setIsAnimating] = React.useState(false);
-  const emotionQueue = React.useRef<Emotion[]>([]);
 
   React.useEffect(() => {
     const loadModels = async () => {
@@ -82,40 +99,46 @@ export default function App() {
     loadModels();
   }, []);
 
-  const processEmotionQueue = React.useCallback(() => {
-    if (isAnimating || emotionQueue.current.length === 0) {
-      return;
-    }
+  const handleDetectionChange = (faces: FaceDetection[]) => {
+    if (faces.length === 0 || isAnimating) return;
 
-    const nextEmotion = emotionQueue.current.shift();
-    if (nextEmotion) {
-      setCurrentEmotion(nextEmotion);
-      setIsAnimating(true);
-      
-      setTimeout(() => {
-        setIsAnimating(false);
-        setCurrentEmotion('neutral');
-      }, 5000);
-    }
-  }, [isAnimating]);
+    const primaryFace = faces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
+    const newEmotion = primaryFace.dominantEmotion;
 
-  React.useEffect(() => {
-    const interval = setInterval(() => {
-      processEmotionQueue();
-    }, 100);
-    return () => clearInterval(interval);
-  }, [processEmotionQueue]);
-  
+    if (newEmotion !== 'neutral') {
+      const reactionData: ReactionData = {
+        emotion: newEmotion,
+        expressions: primaryFace.expressions,
+      };
 
-  const handleDetectionChange = (faces: FaceDetection[], state: DetectionState) => {
-    if (state === 'running' && faces.length > 0) {
-      const primaryFace = faces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
-      const newEmotion = primaryFace.dominantEmotion;
-
-      if (newEmotion !== 'neutral' && newEmotion !== (emotionQueue.current.at(-1) ?? currentEmotion)) {
-        emotionQueue.current.push(newEmotion);
+      if (reactionStep === 'AWAITING_FIRST') {
+        setFirstReaction(reactionData);
+        setReactionStep('ANIMATING_FIRST');
+        triggerAnimation(newEmotion);
+      } else if (reactionStep === 'AWAITING_SECOND') {
+        setSecondReaction(reactionData);
+        setReactionStep('ANIMATING_SECOND');
+        triggerAnimation(newEmotion);
       }
     }
+  };
+  
+  const triggerAnimation = (emotion: Emotion) => {
+    setCurrentEmoji(emojiMap[emotion]);
+    setCurrentBgColor(emotionColors[emotion]);
+    setIsAnimating(true);
+    
+    setTimeout(() => {
+      setIsAnimating(false);
+      setCurrentEmoji(initialEmojiMap.neutral);
+      setCurrentBgColor(emotionColors.neutral);
+
+      if (reactionStep === 'ANIMATING_FIRST') {
+        setReactionStep('AWAITING_SECOND');
+      } else if (reactionStep === 'ANIMATING_SECOND') {
+        setReactionStep('COMPLETED');
+      }
+    }, 5000);
   };
 
   const startVideo = async () => {
@@ -142,64 +165,111 @@ export default function App() {
       const stream = videoRef.current.srcObject as MediaStream;
       stream.getTracks().forEach((track) => track.stop());
       videoRef.current.srcObject = null;
-      setDetectionState('stopped');
-      setCurrentEmotion('neutral');
-      setIsAnimating(false);
-      emotionQueue.current = [];
     }
+    setDetectionState('stopped');
+    handleReset();
+  };
+
+  const handleReset = () => {
+    setFirstReaction(null);
+    setSecondReaction(null);
+    setReactionStep('AWAITING_FIRST');
+    setIsAnimating(false);
+    setCurrentEmoji(initialEmojiMap.neutral);
+    setCurrentBgColor(emotionColors.neutral);
   };
 
   const handleDownload = () => {
-    const emojiElement = emojiDisplayRef.current;
-    if (!emojiElement || currentEmotion === 'neutral') {
-      toast({
-        variant: 'destructive',
-        title: 'Cannot Download',
-        description: 'No active emoji to download.',
-      });
-      return;
+    const reactionToDownload = secondReaction || firstReaction;
+    if (!reactionToDownload) {
+        toast({
+            variant: "destructive",
+            title: "Cannot Download",
+            description: "No reaction has been captured yet.",
+        });
+        return;
     }
-  
+
+    const { emotion, expressions } = reactionToDownload;
+
     const tempCanvas = document.createElement('canvas');
-    const emojiSpan = emojiElement.querySelector('.main-emoji');
-  
-    if (!emojiSpan) return;
-  
     const scale = 2;
-    const width = 512;
+    const width = 1024;
     const height = 512;
     tempCanvas.width = width * scale;
     tempCanvas.height = height * scale;
-  
+
     const ctx = tempCanvas.getContext('2d');
     if (!ctx) return;
-  
+
     ctx.scale(scale, scale);
-  
-    const computedStyle = window.getComputedStyle(emojiElement);
-    ctx.fillStyle = computedStyle.backgroundColor;
+    ctx.fillStyle = emotionColors[emotion];
     ctx.fillRect(0, 0, width, height);
-  
-    const emojiStyle = window.getComputedStyle(emojiSpan);
-    ctx.font = `${parseFloat(emojiStyle.fontSize)}px ${emojiStyle.fontFamily}`;
+
+    // Draw Emoji
+    ctx.font = `200px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = emojiStyle.color;
-    ctx.fillText(emojiSpan.textContent || '', width / 2, height / 2);
-    
+    ctx.fillStyle = 'black';
+    ctx.fillText(emojiMap[emotion], width / 4, height / 2);
+
+    // Draw Analysis
+    const analysisX = width / 2 + 50;
+    const analysisY = 60;
+    const analysisWidth = width / 2 - 100;
+    ctx.fillStyle = 'black';
+    ctx.font = 'bold 28px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Emotion Analysis', analysisX, analysisY);
+
+    const sortedEmotions = Object.entries(expressions).sort(([, a], [, b]) => b - a);
+    let currentY = analysisY + 60;
+    const barHeight = 18;
+    const progressBg = '#e0e0e0';
+    const progressFg = '#3b82f6';
+
+    sortedEmotions.forEach(([emotion, score]) => {
+        ctx.font = '18px Inter, sans-serif';
+        ctx.fillStyle = '#333';
+        ctx.fillText(emotion.charAt(0).toUpperCase() + emotion.slice(1), analysisX, currentY);
+
+        ctx.font = 'bold 18px Inter, sans-serif';
+        ctx.fillStyle = '#000';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${(score * 100).toFixed(1)}%`, analysisX + analysisWidth, currentY);
+        ctx.textAlign = 'left';
+
+        currentY += 30;
+        ctx.fillStyle = progressBg;
+        ctx.fillRect(analysisX, currentY, analysisWidth, barHeight);
+        ctx.fillStyle = progressFg;
+        ctx.fillRect(analysisX, currentY, analysisWidth * score, barHeight);
+        currentY += 40;
+    });
+
     const link = document.createElement('a');
-    link.download = `facemoji-${currentEmotion}.png`;
+    link.download = `facemoji-${emotion}.png`;
     link.href = tempCanvas.toDataURL('image/png');
     link.click();
-  
-    toast({
-      title: 'Emoji Downloaded!',
-      description: `Your ${currentEmotion} FaceMoji has been saved.`,
-    });
-  };
 
-  const currentEmoji = emojiMap[currentEmotion] || emojiMap.neutral;
-  const bgColor = emotionColors[currentEmotion] || emotionColors.neutral;
+    toast({
+        title: 'Emoji Downloaded!',
+        description: `Your ${emotion} FaceMoji has been saved.`,
+    });
+};
+
+
+  const getInstructionText = () => {
+    if (detectionState !== 'running') return 'Start the camera to begin.';
+    switch(reactionStep) {
+      case 'AWAITING_FIRST': return 'Show me your first reaction!';
+      case 'ANIMATING_FIRST': return 'Great reaction!';
+      case 'AWAITING_SECOND': return 'Now, show me another reaction!';
+      case 'ANIMATING_SECOND': return 'Awesome second reaction!';
+      case 'COMPLETED': return 'All done! You can download your Moji or reset.';
+    }
+  }
 
   return (
     <div className="flex h-screen w-full flex-col bg-background">
@@ -210,9 +280,14 @@ export default function App() {
         <div 
           ref={emojiDisplayRef}
           className="relative flex flex-1 flex-col items-center justify-center bg-gradient-animation p-8 md:w-1/2"
-          style={{ background: bgColor }}
+          style={{ background: currentBgColor }}
         >
           <FloatingEmojis isAnimating={isAnimating} />
+           <Card className="absolute top-4 left-4 right-4 bg-white/30 backdrop-blur-sm border-none">
+            <CardContent className="p-4 text-center">
+              <p className="text-lg font-semibold text-gray-800">{getInstructionText()}</p>
+            </CardContent>
+          </Card>
           <div className="relative flex items-center justify-center w-full h-full">
             <span className={cn(
               "main-emoji text-[20vw] drop-shadow-2xl",
@@ -233,9 +308,23 @@ export default function App() {
                     Stop Camera
                 </Button>
             )}
-            <Button size="lg" onClick={handleDownload} className="bg-accent text-accent-foreground hover:bg-accent/90" disabled={!isAnimating}>
+            <Button 
+                size="lg" 
+                onClick={handleDownload} 
+                className="bg-accent text-accent-foreground hover:bg-accent/90" 
+                disabled={!firstReaction || isAnimating}
+            >
               <Download />
               Download Moji
+            </Button>
+            <Button 
+                size="lg" 
+                onClick={handleReset} 
+                variant="outline"
+                disabled={detectionState !== 'running'}
+            >
+              <RefreshCw />
+              Reset
             </Button>
           </div>
         </div>
@@ -245,6 +334,7 @@ export default function App() {
                 videoRef={videoRef}
                 detectionState={detectionState}
                 hasCameraPermission={hasCameraPermission}
+                isDetecting={!isAnimating && detectionState === 'running'}
             />
         </div>
       </main>

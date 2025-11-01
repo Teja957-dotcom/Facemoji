@@ -29,25 +29,21 @@ export default function EmojiCam({
   videoRef,
   detectionState,
   hasCameraPermission,
+  isDetecting,
 }: {
-  onDetectionChange: (faces: FaceDetection[], state: DetectionState) => void;
+  onDetectionChange: (faces: FaceDetection[]) => void;
   videoRef: React.RefObject<HTMLVideoElement>;
   detectionState: DetectionState;
   hasCameraPermission: boolean | undefined;
+  isDetecting: boolean;
 }) {
-  const containerRef = React.useRef<HTMLDivElement>(null);
   const animationFrameRef = React.useRef<number>();
   const isDetectingRef = React.useRef<boolean>(false);
 
   const runDetection = React.useCallback(async () => {
-    if (isDetectingRef.current || !videoRef.current || videoRef.current.paused || videoRef.current.ended) {
+    if (isDetectingRef.current || !videoRef.current || videoRef.current.paused || videoRef.current.ended || !isDetecting) {
       animationFrameRef.current = requestAnimationFrame(runDetection);
       return;
-    }
-  
-    if (!containerRef.current) {
-        animationFrameRef.current = requestAnimationFrame(runDetection);
-        return;
     }
   
     isDetectingRef.current = true;
@@ -63,11 +59,13 @@ export default function EmojiCam({
         return { ...d, dominantEmotion };
     });
 
-    onDetectionChange(faces, 'running');
+    if (faces.length > 0) {
+      onDetectionChange(faces);
+    }
     
     isDetectingRef.current = false;
     animationFrameRef.current = requestAnimationFrame(runDetection);
-  }, [videoRef, onDetectionChange]);
+  }, [videoRef, onDetectionChange, isDetecting]);
 
 
   React.useEffect(() => {
@@ -87,7 +85,7 @@ export default function EmojiCam({
   }, [detectionState, runDetection]);
 
   return (
-    <div ref={containerRef} className="relative h-full w-full bg-secondary rounded-lg overflow-hidden shadow-lg">
+    <div className="relative h-full w-full bg-secondary rounded-lg overflow-hidden shadow-lg">
       <video
         ref={videoRef}
         autoPlay
