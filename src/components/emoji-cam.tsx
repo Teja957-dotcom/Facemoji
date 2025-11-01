@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -24,8 +25,13 @@ export type FaceDetection = {
   dominantEmotion: Emotion;
 };
 
-// Custom logic to determine dominant emotion, prioritizing fear over surprise.
+// Custom logic to determine dominant emotion.
 function getDominantEmotion(expressions: faceapi.FaceExpressions): Emotion {
+    // If happy is very high, classify as laughing.
+    if (expressions.happy > 0.95) {
+        return 'laughing';
+    }
+
   // If fear is strong, prioritize it over surprise.
   if (expressions.fearful > 0.2 && expressions.fearful > expressions.surprised) {
     return 'fearful';

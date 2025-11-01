@@ -1,3 +1,4 @@
+
 'use server';
 
 import { promptEmojiMapping } from '@/ai/flows/prompt-emoji-mapping';
@@ -28,6 +29,7 @@ export async function getEmojiSuggestions(): Promise<EmotionEmojiMap | { error: 
         'surprised': '😮',
         'disgusted': '🤢',
         'fearful': '😨',
+        'laughing': '😂',
       };
     }
     
@@ -40,6 +42,7 @@ export async function getEmojiSuggestions(): Promise<EmotionEmojiMap | { error: 
 
 const soundPrompts: Record<Emotion, string> = {
   happy: 'a short, joyful human laugh',
+  laughing: 'a clear human laughter or playful chuckle',
   sad: 'a soft human sob or a sad "aww" sound',
   angry: 'a human grunt of anger or a frustrated "grr" sound',
   surprised: 'a human gasp of surprise, like "oh!" or "wow!"',

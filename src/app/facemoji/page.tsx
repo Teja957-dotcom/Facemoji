@@ -1,3 +1,4 @@
+
 'use client';
 import * as React from 'react';
 import * as faceapi from 'face-api.js';
@@ -17,7 +18,8 @@ const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
 const initialEmojiMap: EmotionEmojiMap = {
   neutral: '😐',
-  happy: '🙂',
+  happy: '😀',
+  laughing: '😂',
   sad: '😢',
   angry: '😡',
   surprised: '😮',
@@ -325,7 +327,7 @@ const handleReset = () => {
           <div className="relative flex items-center justify-center w-full h-full">
             <span className={cn(
               "main-emoji text-[20vw] drop-shadow-2xl",
-              isAnimating && "animate-jump"
+              isAnimating && (currentEmoji === '😂' ? "animate-bounce" : "animate-jump")
               )}>
               {currentEmoji}
             </span>
