@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -54,7 +53,7 @@ export default function LandingPage() {
           Create amazing emojis from your facial expressions. A new way to express yourself, powered by AI.
         </p>
         <Button size="lg" className="mt-8" asChild>
-          <Link href="/app">
+          <Link href="/facemoji">
             Get Started
             <ArrowRight className="ml-2" />
           </Link>
