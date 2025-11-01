@@ -106,25 +106,6 @@ export default function EmojiCam({
         className="absolute h-full w-full object-cover"
         style={{ transform: 'scaleX(-1)' }}
       />
-      {detectedFaces.map((face, i) => (
-        <div
-          key={i}
-          className="pointer-events-none absolute transition-all duration-200"
-          style={{
-            left: face.detection.box.x,
-            top: face.detection.box.y,
-            width: face.detection.box.width,
-            height: face.detection.box.height,
-          }}
-        >
-          <span
-            className="flex h-full w-full items-center justify-center text-5xl drop-shadow-lg sm:text-7xl"
-            style={{ fontSize: face.detection.box.width * 0.6, transform: 'scaleX(-1)' }}
-          >
-            {emojiMap[face.dominantEmotion]}
-          </span>
-        </div>
-      ))}
       {(detectionState === 'stopped' || detectionState === 'loading_models' || detectionState === 'initializing' || hasCameraPermission === false) && (
          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
             {detectionState === 'loading_models' && (
