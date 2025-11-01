@@ -411,6 +411,13 @@ const handleReset = () => {
             </span>
           </div>
           <div className="flex gap-4 mt-auto absolute bottom-8">
+            <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleImageUpload}
+                accept="image/png, image/jpeg, image/jpg"
+                className="hidden"
+            />
             {detectionState !== 'running' ? (
                 <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || isLoading}>
                     {isLoading ? <LoaderCircle className="animate-spin" /> : <Camera />}
@@ -422,6 +429,14 @@ const handleReset = () => {
                     Stop Camera
                 </Button>
             )}
+             <Button
+                size="lg"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={!isModelsLoaded || isLoading || detectionState === 'running'}
+            >
+                <ImageUp />
+                Upload Image
+            </Button>
             <Button 
                 size="lg" 
                 onClick={handleDownload} 
@@ -450,25 +465,7 @@ const handleReset = () => {
                 hasCameraPermission={hasCameraPermission}
                 isDetecting={(reactionStep === 'AWAITING_FIRST' || reactionStep === 'AWAITING_SECOND') && detectionState === 'running'}
                 uploadedImage={uploadedImage}
-            >
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
-                    <input
-                        type="file"
-                        ref={fileInputRef}
-                        onChange={handleImageUpload}
-                        accept="image/png, image/jpeg, image/jpg"
-                        className="hidden"
-                    />
-                    <Button
-                        size="lg"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={!isModelsLoaded || isLoading || detectionState === 'running'}
-                    >
-                        <ImageUp />
-                        Upload Image
-                    </Button>
-                </div>
-            </EmojiCam>
+            />
         </div>
       </main>
     </div>

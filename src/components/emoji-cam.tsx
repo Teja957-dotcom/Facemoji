@@ -58,7 +58,6 @@ export default function EmojiCam({
   hasCameraPermission,
   isDetecting,
   uploadedImage,
-  children,
 }: {
   onDetectionChange: (faces: FaceDetection[]) => void;
   videoRef: React.RefObject<HTMLVideoElement>;
@@ -66,7 +65,6 @@ export default function EmojiCam({
   hasCameraPermission: boolean | undefined;
   isDetecting: boolean;
   uploadedImage: string | null;
-  children: React.ReactNode;
 }) {
   const animationFrameRef = React.useRef<number>();
   const isDetectingRef = React.useRef<boolean>(false);
@@ -179,14 +177,13 @@ export default function EmojiCam({
                     </AlertDescription>
                 </Alert>
             )}
-            {detectionState === 'stopped' && hasCameraPermission !== false && !children &&(
+            {detectionState === 'stopped' && hasCameraPermission !== false && (
                 <div className='flex flex-col items-center justify-center'>
                     <Camera className="h-16 w-16 text-muted-foreground/50 mb-4" />
                     <h3 className="text-xl font-semibold">Camera is off</h3>
                     <p className="text-muted-foreground">Press "Start Camera" or upload an image.</p>
                 </div>
             )}
-            {detectionState === 'stopped' && hasCameraPermission !== false && children}
         </div>
       )}
 
