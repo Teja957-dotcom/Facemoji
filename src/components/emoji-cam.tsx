@@ -85,17 +85,13 @@ export default function EmojiCam({
     
     const resizedDetections = faceapi.resizeResults(detections, displaySize);
 
-    if (resizedDetections.length > 0) {
-        const faces = resizedDetections.map(d => {
-            const dominantEmotion = Object.entries(d.expressions).reduce((a, b) => b[1] > a[1] ? b : a)[0] as Emotion;
-            return { ...d, dominantEmotion };
-        });
-        setDetectedFaces(faces);
-        onDetectionChange(faces, 'running');
-    } else {
-        setDetectedFaces([]);
-        onDetectionChange([], 'running');
-    }
+    const faces: FaceDetection[] = resizedDetections.map(d => {
+        const dominantEmotion = Object.entries(d.expressions).reduce((a, b) => b[1] > a[1] ? b : a)[0] as Emotion;
+        return { ...d, dominantEmotion };
+    });
+
+    setDetectedFaces(faces);
+    onDetectionChange(faces, 'running');
     
     isDetectingRef.current = false;
     animationFrameRef.current = requestAnimationFrame(runDetection);
