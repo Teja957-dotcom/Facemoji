@@ -167,16 +167,17 @@ export default function App() {
       videoRef.current.srcObject = null;
     }
     setDetectionState('stopped');
-    handleReset();
   };
 
   const handleReset = () => {
+    stopVideo();
     setFirstReaction(null);
     setSecondReaction(null);
     setReactionStep('AWAITING_FIRST');
     setIsAnimating(false);
     setCurrentEmoji(initialEmojiMap.neutral);
     setCurrentBgColor(emotionColors.neutral);
+    startVideo();
   };
 
   const handleDownload = () => {
@@ -303,7 +304,7 @@ export default function App() {
                     Start Camera
                 </Button>
             ) : (
-                <Button size="lg" onClick={stopVideo} variant="destructive">
+                <Button size="lg" onClick={() => { stopVideo(); handleReset(); }} variant="destructive">
                     <CameraOff />
                     Stop Camera
                 </Button>
