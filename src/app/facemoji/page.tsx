@@ -144,7 +144,7 @@ export default function App() {
   };
   
   const triggerAnimation = (emotion: Emotion, step: 'first' | 'second') => {
-    setCurrentEmoji(emojiMap[emotion]);
+    setCurrentEmoji(emojiMap[emotion] || initialEmojiMap[emotion]);
     setCurrentBgColor(emotionColors[emotion]);
     setIsAnimating(true);
     
@@ -377,3 +377,5 @@ const handleReset = () => {
     </div>
   );
 }
+
+    
