@@ -114,9 +114,6 @@ export default function EmojiCam({
     }
   }, [detectionState, runDetection]);
 
-  const primaryFace = detectedFaces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
-
-
   return (
     <div ref={containerRef} className="relative h-full w-full bg-secondary rounded-lg overflow-hidden shadow-lg">
       <video
@@ -140,29 +137,6 @@ export default function EmojiCam({
           {emojiMap[face.dominantEmotion]}
         </div>
       ))}
-      
-      {primaryFace && (
-        <div
-            className="absolute rounded-lg border-2 border-primary p-2 bg-background/50 backdrop-blur-sm"
-            style={{
-                width: primaryFace.detection.box.width,
-                height: primaryFace.detection.box.height,
-                left: primaryFace.detection.box.x,
-                top: primaryFace.detection.box.y,
-            }}
-        >
-            <div className="absolute -bottom-24 left-0 w-full bg-background/80 p-2 rounded-lg text-xs">
-                <h4 className="font-bold mb-1">Emotion Analysis</h4>
-                {Object.entries(primaryFace.expressions).map(([emotion, score]) => (
-                    <div key={emotion} className="flex items-center gap-2">
-                        <span className="w-16 capitalize text-muted-foreground">{emotion}</span>
-                        <Progress value={score * 100} className="h-1.5" />
-                    </div>
-                ))}
-            </div>
-        </div>
-      )}
-
 
       {(detectionState === 'stopped' || detectionState === 'loading_models' || detectionState === 'initializing' || hasCameraPermission === false) && (
          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
