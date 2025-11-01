@@ -125,19 +125,6 @@ export default function EmojiCam({
         style={{ transform: 'scaleX(-1)' }}
       />
       
-      {detectedFaces.map((face, i) => (
-        <div
-          key={i}
-          className="absolute text-4xl"
-          style={{
-            left: face.detection.box.x,
-            top: face.detection.box.y - 40,
-          }}
-        >
-          {emojiMap[face.dominantEmotion]}
-        </div>
-      ))}
-
       {(detectionState === 'stopped' || detectionState === 'loading_models' || detectionState === 'initializing' || hasCameraPermission === false) && (
          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
             {detectionState === 'loading_models' && (
