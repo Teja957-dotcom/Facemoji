@@ -24,6 +24,27 @@ export type FaceDetection = {
   dominantEmotion: Emotion;
 };
 
+// Custom logic to determine dominant emotion, prioritizing fear over surprise.
+function getDominantEmotion(expressions: faceapi.FaceExpressions): Emotion {
+  const scores = Object.entries(expressions) as [Emotion, number][];
+  
+  const surpriseScore = expressions.surprised;
+  const fearScore = expressions.fearful;
+
+  // If surprise is the highest, check if fear is also significant.
+  // This helps prevent surprise from always winning over a less confident but present fear.
+  if (surpriseScore > fearScore && surpriseScore > 0.7) {
+    if (fearScore > 0.2) { // If fear has a notable presence, prefer fear.
+      return 'fearful';
+    }
+  }
+
+  // Default to the emotion with the highest score.
+  const dominantEmotion = scores.reduce((a, b) => b[1] > a[1] ? b : a)[0];
+  return dominantEmotion;
+}
+
+
 export default function EmojiCam({
   onDetectionChange,
   videoRef,
@@ -39,6 +60,7 @@ export default function EmojiCam({
 }) {
   const animationFrameRef = React.useRef<number>();
   const isDetectingRef = React.useRef<boolean>(false);
+  const emotionHistory = React.useRef<Emotion[]>([]);
 
   const runDetection = React.useCallback(async () => {
     if (isDetectingRef.current || !videoRef.current || videoRef.current.paused || videoRef.current.ended || !isDetecting) {
@@ -54,13 +76,28 @@ export default function EmojiCam({
         .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.5 }))
         .withFaceExpressions();
     
-    const faces: FaceDetection[] = detections.map(d => {
-        const dominantEmotion = Object.entries(d.expressions).reduce((a, b) => b[1] > a[1] ? b : a)[0] as Emotion;
-        return { ...d, dominantEmotion };
-    });
+    if (detections.length > 0) {
+      const primaryDetection = detections[0];
+      const currentEmotion = getDominantEmotion(primaryDetection.expressions);
 
-    if (faces.length > 0) {
-      onDetectionChange(faces);
+      // Temporal smoothing: only confirm emotion if it's consistent.
+      emotionHistory.current.push(currentEmotion);
+      if (emotionHistory.current.length > 5) {
+        emotionHistory.current.shift();
+      }
+
+      const consistentEmotion = emotionHistory.current.every(e => e === currentEmotion);
+
+      if (consistentEmotion && emotionHistory.current.length === 5) {
+        const faces: FaceDetection[] = detections.map(d => {
+            const dominantEmotion = getDominantEmotion(d.expressions);
+            return { ...d, dominantEmotion };
+        });
+        onDetectionChange(faces);
+        emotionHistory.current = []; // Reset history after a successful detection
+      }
+    } else {
+        emotionHistory.current = []; // Clear history if no face is detected
     }
     
     isDetectingRef.current = false;
@@ -69,10 +106,11 @@ export default function EmojiCam({
 
 
   React.useEffect(() => {
-    if (detectionState === 'running' && !animationFrameRef.current) {
+    if (detectionState === 'running' && isDetecting && !animationFrameRef.current) {
       isDetectingRef.current = false;
+      emotionHistory.current = [];
       animationFrameRef.current = requestAnimationFrame(runDetection);
-    } else if (detectionState !== 'running' && animationFrameRef.current) {
+    } else if ((detectionState !== 'running' || !isDetecting) && animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = undefined;
     }
@@ -82,7 +120,7 @@ export default function EmojiCam({
             cancelAnimationFrame(animationFrameRef.current);
         }
     }
-  }, [detectionState, runDetection]);
+  }, [detectionState, isDetecting, runDetection]);
 
   return (
     <div className="relative h-full w-full bg-secondary rounded-lg overflow-hidden shadow-lg">
