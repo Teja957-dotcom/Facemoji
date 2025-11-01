@@ -5,17 +5,10 @@ import * as React from 'react';
 import * as faceapi from 'face-api.js';
 import {
   Camera,
-  CameraOff,
-  Download,
-  LoaderCircle,
   AlertCircle,
-  Users,
+  LoaderCircle,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
-import { Progress } from './ui/progress';
-import { Badge } from './ui/badge';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 export type DetectionState =
@@ -32,15 +25,11 @@ export type FaceDetection = {
   dominantEmotion: Emotion;
 };
 
-const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-
 export default function EmojiCam({
   onDetectionChange,
-  emojiMap,
   videoRef,
   detectionState,
   startVideo,
-  stopVideo,
   hasCameraPermission,
 }: {
   onDetectionChange: (faces: FaceDetection[], state: DetectionState) => void;
@@ -51,23 +40,21 @@ export default function EmojiCam({
   stopVideo: () => void;
   hasCameraPermission: boolean | undefined;
 }) {
-  const [detectedFaces, setDetectedFaces] = React.useState<FaceDetection[]>([]);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const animationFrameRef = React.useRef<number>();
   const isDetectingRef = React.useRef<boolean>(false);
-  const { toast } = useToast();
 
   const runDetection = React.useCallback(async () => {
-    if (isDetectingRef.current || !videoRef.current || videoRef.current.paused || videoRef.current.ended) {
+    if (isDetectingRef.current || !videoRef.current || videoRef.current.paused || video.current.ended) {
       animationFrameRef.current = requestAnimationFrame(runDetection);
       return;
     }
-
+  
     if (!containerRef.current) {
         animationFrameRef.current = requestAnimationFrame(runDetection);
         return;
     }
-
+  
     isDetectingRef.current = true;
     
     const video = videoRef.current;
@@ -77,8 +64,7 @@ export default function EmojiCam({
         width: container.clientWidth,
         height: container.clientHeight,
     };
-    faceapi.matchDimensions(container, displaySize);
-
+    
     const detections = await faceapi
         .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.5 }))
         .withFaceExpressions();
@@ -90,7 +76,6 @@ export default function EmojiCam({
         return { ...d, dominantEmotion };
     });
 
-    setDetectedFaces(faces);
     onDetectionChange(faces, 'running');
     
     isDetectingRef.current = false;
@@ -168,13 +153,6 @@ export default function EmojiCam({
             Try Again
           </Button>
         </div>
-      )}
-
-      {detectionState === 'running' && detectedFaces.length > 1 && (
-        <Badge variant="secondary" className="absolute top-4 left-4">
-            <Users className="mr-2" />
-            {detectedFaces.length} Faces Detected
-        </Badge>
       )}
     </div>
   );
