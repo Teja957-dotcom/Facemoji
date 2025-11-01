@@ -5,14 +5,14 @@ import * as faceapi from 'face-api.js';
 import { Header } from '@/components/header';
 import { SettingsPanel } from '@/components/settings-panel';
 import EmojiCam, { type FaceDetection } from '@/components/emoji-cam';
-import type { Emotion, EmotionEmojiMap, EmotionSoundMap } from '@/lib/types';
+import type { Emotion, EmotionEmojiMap } from '@/lib/types';
 import { emotionColors, ALL_EMOTIONS } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Camera, CameraOff, Download, LoaderCircle, RotateCw, ImageUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
-import { getEmojiSoundSuggestions } from '@/lib/actions';
+import { getEmojiSuggestions } from '@/lib/actions';
 
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
@@ -71,10 +71,8 @@ FloatingEmojis.displayName = 'FloatingEmojis';
 
 export default function App() {
   const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>(initialEmojiMap);
-  const [soundMap, setSoundMap] = React.useState<EmotionSoundMap | null>(null);
   const [detectionState, setDetectionState] = React.useState<'idle' |'loading_models' | 'initializing' | 'running' | 'stopped' | 'error'>('loading_models');
   const videoRef = React.useRef<HTMLVideoElement>(null);
-  const audioRef = React.useRef<HTMLAudioElement>(null);
   const emojiDisplayRef = React.useRef<HTMLDivElement>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
@@ -120,14 +118,6 @@ export default function App() {
         setIsModelsLoaded(true);
         setDetectionState('stopped');
         
-        const sounds = await getEmojiSoundSuggestions();
-        if ('error' in sounds) {
-            toast({ variant: "destructive", title: "Could not generate sounds", description: sounds.error });
-            setSoundMap({});
-        } else {
-            setSoundMap(sounds);
-        }
-
         setReactionStep('AWAITING_FIRST');
         
       } catch (error) {
@@ -144,11 +134,6 @@ export default function App() {
     setCurrentBgColor(emotionColors[emotion]);
     setIsAnimating(true);
     
-    if (audioRef.current && soundMap && soundMap[emotion]) {
-        audioRef.current.src = soundMap[emotion];
-        audioRef.current.play().catch(err => console.error("Failed to play sound:", err));
-    }
-
     setTimeout(() => {
       setIsAnimating(false);
       
@@ -363,7 +348,7 @@ const handleReset = () => {
 
   const getInstructionText = () => {
     if (detectionState === 'initializing' && !uploadedImage) return 'Initializing...';
-    if (reactionStep === 'LOADING_ASSETS') return 'Loading AI assets & sounds...';
+    if (reactionStep === 'LOADING_ASSETS') return 'Loading AI assets...';
     if (detectionState !== 'running' && !uploadedImage) {
       return 'Start camera or upload an image.';
     }
@@ -395,7 +380,6 @@ const handleReset = () => {
           className="relative flex flex-1 flex-col items-center justify-center bg-gradient-animation p-8 md:w-1/2"
           style={{ background: currentBgColor }}
         >
-          <audio ref={audioRef} />
           <FloatingEmojis isAnimating={isAnimating} />
            <Card className="absolute top-4 left-4 right-4 bg-white/30 backdrop-blur-sm border-none">
             <CardContent className="p-4 text-center">

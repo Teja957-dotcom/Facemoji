@@ -4,7 +4,6 @@ export type Emotion = 'neutral' | 'happy' | 'sad' | 'angry' | 'surprised' | 'dis
 export const ALL_EMOTIONS: Emotion[] = ['neutral', 'happy', 'sad', 'angry', 'surprised', 'disgusted', 'fearful', 'laughing'];
 
 export type EmotionEmojiMap = Record<Emotion, string>;
-export type EmotionSoundMap = Record<Emotion, string>;
 
 
 export const emotionColors: Record<Emotion, string> = {
