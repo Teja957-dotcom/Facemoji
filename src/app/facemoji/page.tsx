@@ -11,7 +11,6 @@ import { Camera, CameraOff, Download, LoaderCircle, RotateCw } from 'lucide-reac
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
-import { getGeneratedSounds } from '@/lib/actions';
 
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
@@ -69,10 +68,8 @@ FloatingEmojis.displayName = 'FloatingEmojis';
 
 export default function App() {
   const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>(initialEmojiMap);
-  const [soundMap, setSoundMap] = React.useState<Record<Emotion, string> | null>(null);
   const [detectionState, setDetectionState] = React.useState<'idle' |'loading_models' | 'initializing' | 'running' | 'stopped' | 'error'>('loading_models');
   const videoRef = React.useRef<HTMLVideoElement>(null);
-  const audioRef = React.useRef<HTMLAudioElement>(null);
   const emojiDisplayRef = React.useRef<HTMLDivElement>(null);
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
@@ -95,31 +92,12 @@ export default function App() {
         ]);
         setIsModelsLoaded(true);
         setDetectionState('stopped');
+        setReactionStep('AWAITING_FIRST');
         
-        toast({
-          title: 'Generating Sounds...',
-          description: 'The AI is creating sounds for each emotion. This may take a moment.',
-        });
-        const result = await getGeneratedSounds();
-        if (result.error) {
-          toast({
-            variant: 'destructive',
-            title: 'Sound Generation Failed',
-            description: result.error,
-          });
-          setReactionStep('AWAITING_FIRST');
-        } else {
-          setSoundMap(result.soundMap);
-          toast({
-            title: 'Sounds Ready!',
-            description: 'AI sounds are generated. Start the camera!',
-          });
-          setReactionStep('AWAITING_FIRST');
-        }
       } catch (error) {
         console.error('Failed to load models:', error);
         setDetectionState('error');
-        setReactionStep('AWAITING_FIRST'); // Move to next state even if sounds fail
+        setReactionStep('AWAITING_FIRST'); // Move to next state even if models fail
       }
     };
     loadAssets();
@@ -153,11 +131,6 @@ export default function App() {
     setCurrentEmoji(emojiMap[emotion]);
     setCurrentBgColor(emotionColors[emotion]);
     setIsAnimating(true);
-
-    if (audioRef.current && soundMap && soundMap[emotion]) {
-        audioRef.current.src = soundMap[emotion];
-        audioRef.current.play().catch(e => console.error("Error playing audio:", e));
-    }
     
     setTimeout(() => {
       setIsAnimating(false);
@@ -336,7 +309,6 @@ const handleReset = () => {
               {currentEmoji}
             </span>
           </div>
-          <audio ref={audioRef} />
           <div className="flex gap-4 mt-auto absolute bottom-8">
             {detectionState !== 'running' ? (
                 <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || detectionState === 'initializing' || reactionStep === 'LOADING_ASSETS'}>
