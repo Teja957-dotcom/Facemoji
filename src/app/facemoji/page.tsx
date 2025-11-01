@@ -343,14 +343,6 @@ export default function App() {
                     Stop Camera
                 </Button>
             )}
-            <Button
-              size="lg"
-              onClick={handleGenerateSounds}
-              disabled={isGeneratingSounds || !!soundMap}
-            >
-              {isGeneratingSounds ? <LoaderCircle className="animate-spin" /> : <Sparkles />}
-              {soundMap ? 'Sounds Ready' : 'Generate Sounds'}
-            </Button>
             <Button 
                 size="lg" 
                 onClick={handleDownload} 
@@ -359,15 +351,6 @@ export default function App() {
             >
               <Download />
               Download Moji
-            </Button>
-            <Button 
-                size="lg" 
-                onClick={handleReset} 
-                variant="outline"
-                disabled={detectionState !== 'running'}
-            >
-              <RefreshCw />
-              Reset
             </Button>
           </div>
         </div>
