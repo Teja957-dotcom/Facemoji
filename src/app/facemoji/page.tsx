@@ -100,7 +100,6 @@ export default function App() {
 
   const handleDetectionChange = (faces: FaceDetection[], state: DetectionState) => {
     setDetectedFaces(faces);
-    if (isAnimating) return;
     if (state === 'running' && faces.length > 0) {
       const primaryFace = faces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
       if (primaryFace.dominantEmotion !== dominantEmotion) {
