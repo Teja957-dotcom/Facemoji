@@ -162,35 +162,6 @@ export default function EmojiCam({
           </Button>
         </div>
       )}
-
-      {detectionState === 'running' && detectedFaces.length > 0 && (
-        <div className="animate-in fade-in absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-80 rounded-lg bg-card/80 p-4 shadow-lg backdrop-blur-sm">
-          <div className="mb-2 flex items-center gap-2">
-            <Users className="text-primary" />
-            <h4 className="font-semibold">Emotion Analysis</h4>
-            <Badge variant="secondary" className="ml-auto">
-              {detectedFaces.length} Face(s)
-            </Badge>
-          </div>
-          <div className="space-y-2">
-              {Object.entries(detectedFaces[0].expressions)
-                .sort(([, a], [, b]) => b - a)
-                .map(([emotion, score]) => (
-                  <div key={emotion}>
-                    <div className="mb-1 flex justify-between text-sm">
-                      <span className="capitalize text-muted-foreground">
-                        {emotion}
-                      </span>
-                      <span className="font-medium">
-                        {(score * 100).toFixed(1)}%
-                      </span>
-                    </div>
-                    <Progress value={score * 100} className="h-2" />
-                  </div>
-                ))}
-            </div>
-        </div>
-      )}
     </div>
   );
 }
