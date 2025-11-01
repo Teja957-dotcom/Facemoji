@@ -1,3 +1,4 @@
+
 'use client';
 import * as React from 'react';
 import * as faceapi from 'face-api.js';
@@ -33,6 +34,14 @@ export default function App() {
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
   const { toast } = useToast();
+
+  // State for 360-degree rotation
+  const [isDragging, setIsDragging] = React.useState(false);
+  const [startX, setStartX] = React.useState(0);
+  const [rotationY, setRotationY] = React.useState(0);
+  const [currentRotation, setCurrentRotation] = React.useState(0);
+  const emojiRef = React.useRef<HTMLDivElement>(null);
+
 
   React.useEffect(() => {
     const loadModels = async () => {
@@ -192,6 +201,44 @@ export default function App() {
     });
   };
 
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    setStartX(e.pageX);
+    setCurrentRotation(rotationY);
+    if(emojiRef.current) emojiRef.current.style.transition = 'none';
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    const x = e.pageX;
+    const delta = x - startX;
+    setRotationY(currentRotation + delta);
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+    if(emojiRef.current) emojiRef.current.style.transition = 'transform 0.5s ease-out';
+  };
+  
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setIsDragging(true);
+    setStartX(e.touches[0].pageX);
+    setCurrentRotation(rotationY);
+    if(emojiRef.current) emojiRef.current.style.transition = 'none';
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging) return;
+    const x = e.touches[0].pageX;
+    const delta = x - startX;
+    setRotationY(currentRotation + delta);
+  };
+
+  const handleTouchEnd = () => {
+    setIsDragging(false);
+    if(emojiRef.current) emojiRef.current.style.transition = 'transform 0.5s ease-out';
+  };
+
   const currentEmoji = detectedFaces.length > 0 ? emojiMap[dominantEmotion] : emojiMap.neutral;
   const bgColor = emotionColors[dominantEmotion];
 
@@ -205,9 +252,29 @@ export default function App() {
           ref={emojiDisplayRef}
           className="flex flex-1 flex-col items-center justify-center bg-gradient-animation p-8 md:w-1/2"
           style={{ background: bgColor }}
+          onMouseLeave={handleMouseUp}
         >
-          <div className="relative flex items-center justify-center w-full h-full">
-            <span className="text-[20vw] drop-shadow-2xl transition-transform duration-500 ease-in-out transform scale-100 group-hover:scale-110">
+          <div
+            ref={emojiRef}
+            className="relative flex items-center justify-center w-full h-full cursor-grab"
+            style={{ 
+              transform: `rotateY(${rotationY}deg)`,
+              transformStyle: 'preserve-3d',
+              transition: 'transform 0.5s ease-out'
+            }}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          >
+            <span 
+              className="text-[20vw] drop-shadow-2xl"
+              style={{
+                transform: 'translateZ(50px)', // Give the emoji some depth
+              }}
+            >
               {currentEmoji}
             </span>
           </div>
@@ -244,3 +311,4 @@ export default function App() {
     </div>
   );
 }
+ 
