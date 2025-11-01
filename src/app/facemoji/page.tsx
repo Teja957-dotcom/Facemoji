@@ -304,7 +304,7 @@ export default function App() {
                     Start Camera
                 </Button>
             ) : (
-                <Button size="lg" onClick={() => { stopVideo(); handleReset(); }} variant="destructive">
+                <Button size="lg" onClick={() => { stopVideo(); }} variant="destructive">
                     <CameraOff />
                     Stop Camera
                 </Button>
