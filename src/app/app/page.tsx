@@ -46,7 +46,7 @@ export default function App() {
         ]);
         setIsModelsLoaded(true);
         setDetectionState('stopped');
-      } catch (error) => {
+      } catch (error) {
         console.error('Failed to load models:', error);
         setDetectionState('error');
       }
