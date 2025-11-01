@@ -51,6 +51,7 @@ export default function EmojiCam({
     boolean | undefined
   >(undefined);
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
+  const containerRef = React.useRef<HTMLDivElement>(null);
 
   const loadModels = React.useCallback(async () => {
     try {
@@ -108,7 +109,7 @@ export default function EmojiCam({
   const handleVideoPlay = () => {
     setDetectionState('running');
     detectionIntervalRef.current = setInterval(async () => {
-      if (!videoRef.current || videoRef.current.paused || videoRef.current.ended) {
+      if (!videoRef.current || videoRef.current.paused || videoRef.current.ended || !containerRef.current) {
         return;
       }
 
@@ -119,8 +120,16 @@ export default function EmojiCam({
         )
         .withFaceExpressions();
 
-      if (detections.length > 0) {
-        const faces = detections.map(d => {
+      const displaySize = {
+        width: containerRef.current.clientWidth,
+        height: containerRef.current.clientHeight,
+      };
+
+      const resizedDetections = faceapi.resizeResults(detections, displaySize);
+
+
+      if (resizedDetections.length > 0) {
+        const faces = resizedDetections.map(d => {
             const dominantEmotion = Object.entries(d.expressions).reduce((a, b) => b[1] > a[1] ? b : a)[0] as Emotion;
             return { ...d, dominantEmotion };
         });
@@ -157,7 +166,11 @@ export default function EmojiCam({
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     
-    detectedFaces.forEach(face => {
+    // We need to resize the detections back to the original video dimensions for drawing
+    const displaySize = { width: tempCanvas.width, height: tempCanvas.height };
+    const resizedDetectionsForCanvas = faceapi.resizeResults(detectedFaces, displaySize);
+    
+    resizedDetectionsForCanvas.forEach(face => {
       const { x, y, width, height } = face.detection.box;
       const centerX = x + width / 2;
       const centerY = y + height / 2;
@@ -187,14 +200,21 @@ export default function EmojiCam({
   const dominantFace = detectedFaces.length > 0 ? detectedFaces[0] : null;
 
   return (
-    <div className="relative h-full w-full">
+    <div ref={containerRef} className="relative h-full w-full">
       <video
         ref={videoRef}
         onPlay={handleVideoPlay}
         autoPlay
         muted
         playsInline
-        className="h-full w-full object-cover"
+        style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+        }}
       ></video>
       {detectedFaces.map((face, i) => (
         <div
