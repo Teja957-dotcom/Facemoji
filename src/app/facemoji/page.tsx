@@ -10,11 +10,15 @@ import { emotionColors } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Camera, CameraOff, Download, LoaderCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
-import { EmojiModel } from '@/components/emoji-model';
+import dynamic from 'next/dynamic';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+
+const EmojiCanvas = dynamic(() => import('@/components/emoji-canvas'), {
+  ssr: false,
+  loading: () => <Skeleton className="w-64 h-64 rounded-full" />,
+});
 
 const initialEmojiMap: EmotionEmojiMap = {
   neutral: '😐',
@@ -36,13 +40,6 @@ export default function App() {
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
   const { toast } = useToast();
-  const [isClient, setIsClient] = React.useState(false);
-
-  React.useEffect(() => {
-    // This ensures the component is only rendered on the client
-    setIsClient(true);
-  }, []);
-
 
   React.useEffect(() => {
     const loadModels = async () => {
@@ -122,19 +119,11 @@ export default function App() {
       <main className="flex flex-1 flex-col md:flex-row">
         <div 
           ref={emojiDisplayRef}
-          className="flex flex-1 flex-col items-center justify-center bg-gradient-animation p-8 md:w-1/2"
+          className="relative flex flex-1 flex-col items-center justify-center bg-gradient-animation p-8 md:w-1/2"
           style={{ background: bgColor }}
         >
-          {isClient && (
-            <Canvas camera={{ position: [0, 0, 5], fov: 45 }} className="w-full h-full">
-              <ambientLight intensity={1.5} />
-              <directionalLight position={[10, 10, 5]} intensity={1} />
-              <React.Suspense fallback={null}>
-                  <EmojiModel emotion={dominantEmotion} />
-              </React.Suspense>
-              <OrbitControls enableZoom={false} enablePan={false} />
-            </Canvas>
-          )}
+          <EmojiCanvas emotion={dominantEmotion} />
+          
           <div className="absolute bottom-8 flex gap-4">
             {detectionState !== 'running' ? (
                 <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || detectionState === 'initializing'}>
