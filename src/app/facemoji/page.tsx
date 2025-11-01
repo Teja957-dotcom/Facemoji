@@ -1,3 +1,4 @@
+
 'use client';
 import * as React from 'react';
 import * as faceapi from 'face-api.js';
@@ -89,6 +90,7 @@ export default function App() {
           faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
           faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
           faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
         ]);
         setIsModelsLoaded(true);
         setDetectionState('stopped');
@@ -101,7 +103,7 @@ export default function App() {
       }
     };
     loadAssets();
-  }, [toast]);
+  }, []);
 
   const handleDetectionChange = (faces: FaceDetection[]) => {
     if (faces.length === 0) return;
@@ -352,3 +354,5 @@ const handleReset = () => {
     </div>
   );
 }
+
+    
