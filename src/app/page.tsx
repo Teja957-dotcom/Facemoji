@@ -34,7 +34,15 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-gray-50 p-4">
+    <div
+      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-cover bg-center p-4"
+      style={{
+        backgroundImage:
+          "url('https://images.unsplash.com/photo-1620021392901-2244a375445c?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')",
+      }}
+      data-ai-hint="emoji world landscape"
+    >
+      <div className="absolute inset-0 bg-black/30" />
       {emojiStyles.map((style, index) => (
         <div
           key={index}
@@ -45,12 +53,12 @@ export default function LandingPage() {
         </div>
       ))}
 
-      <div className="relative z-10 flex flex-col items-center text-center">
-        <h1 className="font-headline text-5xl font-extrabold tracking-tighter text-primary sm:text-6xl md:text-7xl lg:text-8xl">
-          Welcome to FaceMoji
+      <div className="relative z-10 flex flex-col items-center text-center rounded-xl bg-white/20 backdrop-blur-sm p-8 shadow-2xl">
+        <h1 className="font-headline text-5xl font-extrabold tracking-tighter text-white sm:text-6xl md:text-7xl lg:text-8xl">
+          Welcome to Emoji World
         </h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:text-xl md:text-2xl">
-          Create amazing emojis from your facial expressions. A new way to express yourself, powered by AI.
+        <p className="mt-4 max-w-2xl text-lg text-gray-200 sm:text-xl md:text-2xl">
+          Where Your Expressions Come to Life!
         </p>
         <Button size="lg" className="mt-8" asChild>
           <Link href="/facemoji">
