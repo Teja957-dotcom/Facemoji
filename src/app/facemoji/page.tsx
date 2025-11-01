@@ -85,33 +85,26 @@ export default function App() {
   }, []);
 
   React.useEffect(() => {
-    if (dominantEmotion !== 'neutral') {
+    if (dominantEmotion !== 'neutral' && !isAnimating) {
       setIsAnimating(true);
       const animationTimer = setTimeout(() => {
         setIsAnimating(false);
-      }, 800); // Animation duration
-      const resetTimer = setTimeout(() => {
-        setDominantEmotion('neutral');
-      }, 5000); // Reset after 5 seconds
+        setDominantEmotion('neutral'); // Reset after animation
+      }, 5000); 
 
       return () => {
         clearTimeout(animationTimer);
-        clearTimeout(resetTimer);
       };
     }
-  }, [dominantEmotion]);
+  }, [dominantEmotion, isAnimating]);
 
   const handleDetectionChange = (faces: FaceDetection[], state: DetectionState) => {
     setDetectedFaces(faces);
     if (state === 'running' && faces.length > 0) {
       const primaryFace = faces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
-      // Only update if the emotion is new and we are not in the middle of a reaction cycle
-      if (primaryFace.dominantEmotion !== dominantEmotion && !isAnimating) {
+      // Only update if not animating and the emotion is new and significant
+      if (!isAnimating && primaryFace.dominantEmotion !== 'neutral') {
         setDominantEmotion(primaryFace.dominantEmotion);
-      }
-    } else if (state === 'running' && faces.length === 0) {
-       if (!isAnimating) {
-        setDominantEmotion('neutral');
       }
     }
   };
@@ -197,7 +190,7 @@ export default function App() {
 
   const currentEmoji = emojiMap[dominantEmotion] || emojiMap.neutral;
   const bgColor = emotionColors[dominantEmotion] || emotionColors.neutral;
-  const showFloatingEmojis = isAnimating && dominantEmotion !== 'neutral';
+  const showFloatingEmojis = isAnimating;
 
   return (
     <div className="flex h-screen w-full flex-col bg-background">
