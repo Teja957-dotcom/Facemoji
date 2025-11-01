@@ -26,21 +26,18 @@ export type FaceDetection = {
 
 // Custom logic to determine dominant emotion, prioritizing fear over surprise.
 function getDominantEmotion(expressions: faceapi.FaceExpressions): Emotion {
-  const scores = Object.entries(expressions) as [Emotion, number][];
-  
-  const surpriseScore = expressions.surprised;
-  const fearScore = expressions.fearful;
-
-  // If surprise is the highest, check if fear is also significant.
-  // This helps prevent surprise from always winning over a less confident but present fear.
-  if (surpriseScore > fearScore && surpriseScore > 0.7) {
-    if (fearScore > 0.2) { // If fear has a notable presence, prefer fear.
-      return 'fearful';
+  // Find the emotion with the highest score. This is the most reliable method
+  // to determine the dominant expression, as the underlying model is already
+  // optimized to provide the best probability distribution across emotions.
+  // Overly specific rules can interfere with the model's accuracy.
+  let dominantEmotion: Emotion = 'neutral';
+  let maxScore = 0;
+  for (const [emotion, score] of Object.entries(expressions)) {
+    if (score > maxScore) {
+      maxScore = score;
+      dominantEmotion = emotion as Emotion;
     }
   }
-
-  // Default to the emotion with the highest score.
-  const dominantEmotion = scores.reduce((a, b) => b[1] > a[1] ? b : a)[0];
   return dominantEmotion;
 }
 
