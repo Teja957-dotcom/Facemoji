@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 const emojis = ['😀', '😂', '😍', '🥳', '😎', '🤩', '🤯', '😱', '😡', '😢'];
 
@@ -22,8 +23,8 @@ export default function LandingPage() {
   React.useEffect(() => {
     const styles = emojis.map((_, index) => ({
       '--i': index + 1,
-      left: `${Math.random() * 90}%`,
-      top: `${Math.random() * 90}%`,
+      left: `${Math.random() * 90}vw`,
+      top: `${Math.random() * 90}vh`,
       animationDelay: `${Math.random() * -20}s`,
       animationDuration: `${10 + Math.random() * 10}s`,
       transform: `scale(${0.5 + Math.random() * 1.5})`,
@@ -33,14 +34,19 @@ export default function LandingPage() {
 
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-cover bg-center p-4"
-      style={{
-        backgroundImage:
-          "url('https://images.unsplash.com/photo-1617575383285-b9a63e8a9d1b?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')",
-      }}
-      data-ai-hint="fantasy kingdom landscape"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden p-4"
     >
-      <div className="absolute inset-0 bg-black/30" />
+      <Image
+        src="https://images.unsplash.com/photo-1617575383285-b9a63e8a9d1b?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+        alt="Fantasy kingdom background"
+        layout="fill"
+        objectFit="cover"
+        quality={100}
+        className="-z-10"
+        data-ai-hint="fantasy kingdom landscape"
+      />
+      <div className="absolute inset-0 bg-black/30 -z-10" />
+      
       {emojiStyles.map((style, index) => (
         <div
           key={index}
