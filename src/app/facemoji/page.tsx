@@ -3,11 +3,11 @@ import * as React from 'react';
 import * as faceapi from 'face-api.js';
 import { Header } from '@/components/header';
 import { SettingsPanel } from '@/components/settings-panel';
-import EmojiCam, { type FaceDetection, type DetectionState } from '@/components/emoji-cam';
+import EmojiCam from '@/components/emoji-cam';
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
 import { emotionColors } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Camera, CameraOff, Download, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react';
+import { Camera, CameraOff, Download, LoaderCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
@@ -28,6 +28,7 @@ const initialEmojiMap: EmotionEmojiMap = {
 const floatingEmojiOptions = ['❤️', '⭐', '✨', '🎉', '😂', '😍', '🥳', '😎', '🤩', '🤯'];
 
 type ReactionStep = 
+  | 'LOADING_ASSETS'
   | 'AWAITING_FIRST'
   | 'ANIMATING_FIRST'
   | 'AWAITING_SECOND'
@@ -69,7 +70,6 @@ FloatingEmojis.displayName = 'FloatingEmojis';
 export default function App() {
   const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>(initialEmojiMap);
   const [soundMap, setSoundMap] = React.useState<Record<Emotion, string> | null>(null);
-  const [isGeneratingSounds, setIsGeneratingSounds] = React.useState(false);
   const [detectionState, setDetectionState] = React.useState<DetectionState>('loading_models');
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const audioRef = React.useRef<HTMLAudioElement>(null);
@@ -78,7 +78,7 @@ export default function App() {
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
   const { toast } = useToast();
   
-  const [reactionStep, setReactionStep] = React.useState<ReactionStep>('AWAITING_FIRST');
+  const [reactionStep, setReactionStep] = React.useState<ReactionStep>('LOADING_ASSETS');
   const [firstReaction, setFirstReaction] = React.useState<ReactionData | null>(null);
   const [secondReaction, setSecondReaction] = React.useState<ReactionData | null>(null);
   const [currentEmoji, setCurrentEmoji] = React.useState<string>(initialEmojiMap.neutral);
@@ -86,7 +86,7 @@ export default function App() {
   const [isAnimating, setIsAnimating] = React.useState(false);
 
   React.useEffect(() => {
-    const loadModels = async () => {
+    const loadAssets = async () => {
       try {
         await Promise.all([
           faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
@@ -95,13 +95,35 @@ export default function App() {
         ]);
         setIsModelsLoaded(true);
         setDetectionState('stopped');
+        
+        toast({
+          title: 'Generating Sounds...',
+          description: 'The AI is creating sounds for each emotion. This may take a moment.',
+        });
+        const result = await getGeneratedSounds();
+        if (result.error) {
+          toast({
+            variant: 'destructive',
+            title: 'Sound Generation Failed',
+            description: result.error,
+          });
+          setReactionStep('AWAITING_FIRST');
+        } else {
+          setSoundMap(result.soundMap);
+          toast({
+            title: 'Sounds Ready!',
+            description: 'AI sounds are generated. Start the camera!',
+          });
+          setReactionStep('AWAITING_FIRST');
+        }
       } catch (error) {
         console.error('Failed to load models:', error);
         setDetectionState('error');
+        setReactionStep('AWAITING_FIRST'); // Move to next state even if sounds fail
       }
     };
-    loadModels();
-  }, []);
+    loadAssets();
+  }, [toast]);
 
   const handleDetectionChange = (faces: FaceDetection[]) => {
     if (faces.length === 0) return;
@@ -176,17 +198,6 @@ export default function App() {
       videoRef.current.srcObject = null;
     }
     setDetectionState('stopped');
-  };
-
-  const handleReset = () => {
-    stopVideo();
-    setFirstReaction(null);
-    setSecondReaction(null);
-    setReactionStep('AWAITING_FIRST');
-    setIsAnimating(false);
-    setCurrentEmoji(initialEmojiMap.neutral);
-    setCurrentBgColor(emotionColors.neutral);
-    startVideo();
   };
 
   const handleDownload = () => {
@@ -269,39 +280,18 @@ export default function App() {
     });
 };
 
-  const handleGenerateSounds = async () => {
-    setIsGeneratingSounds(true);
-    toast({
-      title: 'Generating Sounds...',
-      description: 'The AI is creating sounds for each emotion. This may take a moment.',
-    });
-    const result = await getGeneratedSounds();
-    setIsGeneratingSounds(false);
-
-    if (result.error) {
-      toast({
-        variant: 'destructive',
-        title: 'Sound Generation Failed',
-        description: result.error,
-      });
-    } else {
-      setSoundMap(result.soundMap);
-      toast({
-        title: 'Sounds Generated!',
-        description: 'AI sounds are ready. Try making a face!',
-      });
-    }
-  };
-
-
   const getInstructionText = () => {
-    if (detectionState !== 'running') return 'Start the camera to begin.';
+    if (detectionState !== 'running') {
+      if (reactionStep === 'LOADING_ASSETS') return 'Loading AI assets...';
+      return 'Start the camera to begin.';
+    }
     switch(reactionStep) {
+      case 'LOADING_ASSETS': return 'Loading AI assets...';
       case 'AWAITING_FIRST': return 'Show me your first reaction!';
       case 'ANIMATING_FIRST': return 'Great reaction!';
       case 'AWAITING_SECOND': return 'Now, show me another reaction!';
       case 'ANIMATING_SECOND': return 'Awesome second reaction!';
-      case 'COMPLETED': return 'All done! You can download your Moji or reset.';
+      case 'COMPLETED': return 'All done! You can download your last Moji or restart the page for a new session.';
     }
   }
 
@@ -333,8 +323,8 @@ export default function App() {
           <audio ref={audioRef} />
           <div className="flex gap-4 mt-auto absolute bottom-8">
             {detectionState !== 'running' ? (
-                <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || detectionState === 'initializing'}>
-                    {detectionState === 'loading_models' || detectionState === 'initializing' ? <LoaderCircle className="animate-spin" /> : <Camera />}
+                <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || detectionState === 'initializing' || reactionStep === 'LOADING_ASSETS'}>
+                    {detectionState === 'loading_models' || detectionState === 'initializing' || reactionStep === 'LOADING_ASSETS' ? <LoaderCircle className="animate-spin" /> : <Camera />}
                     Start Camera
                 </Button>
             ) : (
