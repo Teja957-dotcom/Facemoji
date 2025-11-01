@@ -6,7 +6,7 @@ import { Header } from '@/components/header';
 import { SettingsPanel } from '@/components/settings-panel';
 import EmojiCam, { type FaceDetection } from '@/components/emoji-cam';
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
-import { emotionColors } from '@/lib/types';
+import { emotionColors, ALL_EMOTIONS } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Camera, CameraOff, Download, LoaderCircle, RotateCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -17,12 +17,12 @@ const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
 const initialEmojiMap: EmotionEmojiMap = {
   neutral: '😐',
-  happy: '🙂',
+  happy: '😀',
   sad: '😢',
   angry: '😡',
   surprised: '😮',
   disgusted: '🤢',
-  fearful: '😨',
+  fearful: '😱',
 };
 
 const floatingEmojiOptions = ['❤️', '⭐', '✨', '🎉', '😂', '😍', '🥳', '😎', '🤩', '🤯'];
@@ -99,7 +99,7 @@ export default function App() {
       } catch (error) {
         console.error('Failed to load models:', error);
         setDetectionState('error');
-        setReactionStep('AWAITING_FIRST'); // Move to next state even if models fail
+        setReactionStep('AWAITING_FIRST'); 
       }
     };
     loadAssets();
@@ -256,18 +256,18 @@ export default function App() {
 };
 
 const handleReset = () => {
-  stopVideo();
-  setFirstReaction(null);
-  setSecondReaction(null);
-  setCurrentEmoji(initialEmojiMap.neutral);
-  setCurrentBgColor(emotionColors.neutral);
-  setIsAnimating(false);
-  setReactionStep('AWAITING_FIRST');
-  toast({
-    title: 'Session Reset',
-    description: 'Ready to capture new reactions!',
-  });
-};
+    stopVideo();
+    setFirstReaction(null);
+    setSecondReaction(null);
+    setCurrentEmoji(initialEmojiMap.neutral);
+    setCurrentBgColor(emotionColors.neutral);
+    setIsAnimating(false);
+    setReactionStep('AWAITING_FIRST');
+    toast({
+      title: 'Session Reset',
+      description: 'Ready to capture new reactions!',
+    });
+  };
 
   const getInstructionText = () => {
     if (detectionState !== 'running') {
@@ -354,5 +354,3 @@ const handleReset = () => {
     </div>
   );
 }
-
-    
