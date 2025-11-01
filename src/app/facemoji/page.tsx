@@ -25,22 +25,22 @@ const initialEmojiMap: EmotionEmojiMap = {
 
 const floatingEmojiOptions = ['❤️', '⭐', '✨', '🎉', '😂', '😍', '🥳', '😎', '🤩', '🤯'];
 
-const FloatingEmojis = ({ isAnimating }: { isAnimating: boolean }) => {
+const FloatingEmojis = React.memo(({ isAnimating }: { isAnimating: boolean }) => {
   if (!isAnimating) return null;
 
   return (
-    <div className="absolute inset-0 overflow-hidden">
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
       {Array.from({ length: 15 }).map((_, i) => {
         const style = {
           left: `${Math.random() * 100}%`,
           animationDuration: `${2 + Math.random() * 3}s`,
           animationDelay: `${Math.random() * 2}s`,
-          opacity: Math.random() * 0.5 + 0.5,
+          fontSize: `${1.5 + Math.random() * 1.5}rem`,
         };
         return (
           <span
             key={i}
-            className="floating-emoji absolute bottom-0 text-3xl"
+            className="floating-emoji absolute bottom-0"
             style={style}
           >
             {floatingEmojiOptions[Math.floor(Math.random() * floatingEmojiOptions.length)]}
@@ -49,7 +49,8 @@ const FloatingEmojis = ({ isAnimating }: { isAnimating: boolean }) => {
       })}
     </div>
   );
-};
+});
+FloatingEmojis.displayName = 'FloatingEmojis';
 
 
 export default function App() {
@@ -90,7 +91,7 @@ export default function App() {
       setIsAnimating(true);
       const timer = setTimeout(() => {
         setIsAnimating(false);
-      }, 5000);
+      }, 5000); // Animation duration
       return () => clearTimeout(timer);
     }
     previousEmotionRef.current = dominantEmotion;
