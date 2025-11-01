@@ -14,3 +14,13 @@ export const emotionColors: Record<Emotion, string> = {
     disgusted: 'hsl(100 50% 80%)',
     fearful: 'hsl(260 60% 80%)',
 };
+
+export const soundMap: Record<Emotion, string> = {
+    neutral: '/sounds/neutral.mp3',
+    happy: '/sounds/happy.mp3',
+    sad: '/sounds/sad.mp3',
+    angry: '/sounds/angry.mp3',
+    surprised: '/sounds/surprised.mp3',
+    disgusted: '/sounds/disgusted.mp3',
+    fearful: '/sounds/fearful.mp3',
+};

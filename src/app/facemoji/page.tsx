@@ -5,7 +5,7 @@ import { Header } from '@/components/header';
 import { SettingsPanel } from '@/components/settings-panel';
 import EmojiCam, { type FaceDetection, type DetectionState } from '@/components/emoji-cam';
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
-import { emotionColors } from '@/lib/types';
+import { emotionColors, soundMap } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Camera, CameraOff, Download, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -69,6 +69,7 @@ export default function App() {
   const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>(initialEmojiMap);
   const [detectionState, setDetectionState] = React.useState<DetectionState>('loading_models');
   const videoRef = React.useRef<HTMLVideoElement>(null);
+  const audioRef = React.useRef<HTMLAudioElement>(null);
   const emojiDisplayRef = React.useRef<HTMLDivElement>(null);
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
@@ -127,6 +128,11 @@ export default function App() {
     setCurrentEmoji(emojiMap[emotion]);
     setCurrentBgColor(emotionColors[emotion]);
     setIsAnimating(true);
+
+    if (audioRef.current) {
+        audioRef.current.src = soundMap[emotion];
+        audioRef.current.play().catch(e => console.error("Error playing audio:", e));
+    }
     
     setTimeout(() => {
       setIsAnimating(false);
@@ -297,6 +303,7 @@ export default function App() {
               {currentEmoji}
             </span>
           </div>
+          <audio ref={audioRef} />
           <div className="flex gap-4 mt-auto absolute bottom-8">
             {detectionState !== 'running' ? (
                 <Button size="lg" onClick={startVideo} disabled={!isModelsLoaded || detectionState === 'initializing'}>
