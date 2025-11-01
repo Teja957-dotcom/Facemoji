@@ -5,12 +5,13 @@ import { Header } from '@/components/header';
 import { SettingsPanel } from '@/components/settings-panel';
 import EmojiCam, { type FaceDetection, type DetectionState } from '@/components/emoji-cam';
 import type { Emotion, EmotionEmojiMap } from '@/lib/types';
-import { emotionColors, soundMap } from '@/lib/types';
+import { emotionColors } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Camera, CameraOff, Download, LoaderCircle, RefreshCw } from 'lucide-react';
+import { Camera, CameraOff, Download, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
+import { getGeneratedSounds } from '@/lib/actions';
 
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
@@ -67,6 +68,8 @@ FloatingEmojis.displayName = 'FloatingEmojis';
 
 export default function App() {
   const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>(initialEmojiMap);
+  const [soundMap, setSoundMap] = React.useState<Record<Emotion, string> | null>(null);
+  const [isGeneratingSounds, setIsGeneratingSounds] = React.useState(false);
   const [detectionState, setDetectionState] = React.useState<DetectionState>('loading_models');
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const audioRef = React.useRef<HTMLAudioElement>(null);
@@ -129,7 +132,7 @@ export default function App() {
     setCurrentBgColor(emotionColors[emotion]);
     setIsAnimating(true);
 
-    if (audioRef.current) {
+    if (audioRef.current && soundMap && soundMap[emotion]) {
         audioRef.current.src = soundMap[emotion];
         audioRef.current.play().catch(e => console.error("Error playing audio:", e));
     }
@@ -266,6 +269,30 @@ export default function App() {
     });
 };
 
+  const handleGenerateSounds = async () => {
+    setIsGeneratingSounds(true);
+    toast({
+      title: 'Generating Sounds...',
+      description: 'The AI is creating sounds for each emotion. This may take a moment.',
+    });
+    const result = await getGeneratedSounds();
+    setIsGeneratingSounds(false);
+
+    if (result.error) {
+      toast({
+        variant: 'destructive',
+        title: 'Sound Generation Failed',
+        description: result.error,
+      });
+    } else {
+      setSoundMap(result.soundMap);
+      toast({
+        title: 'Sounds Generated!',
+        description: 'AI sounds are ready. Try making a face!',
+      });
+    }
+  };
+
 
   const getInstructionText = () => {
     if (detectionState !== 'running') return 'Start the camera to begin.';
@@ -316,6 +343,14 @@ export default function App() {
                     Stop Camera
                 </Button>
             )}
+            <Button
+              size="lg"
+              onClick={handleGenerateSounds}
+              disabled={isGeneratingSounds || !!soundMap}
+            >
+              {isGeneratingSounds ? <LoaderCircle className="animate-spin" /> : <Sparkles />}
+              {soundMap ? 'Sounds Ready' : 'Generate Sounds'}
+            </Button>
             <Button 
                 size="lg" 
                 onClick={handleDownload} 
