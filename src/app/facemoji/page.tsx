@@ -52,18 +52,17 @@ const FloatingEmojis = React.memo(({ isAnimating }: { isAnimating: boolean }) =>
 });
 FloatingEmojis.displayName = 'FloatingEmojis';
 
-
 export default function App() {
   const [emojiMap, setEmojiMap] = React.useState<EmotionEmojiMap>(initialEmojiMap);
-  const [detectedFaces, setDetectedFaces] = React.useState<FaceDetection[]>([]);
   const [detectionState, setDetectionState] = React.useState<DetectionState>('loading_models');
-  const [dominantEmotion, setDominantEmotion] = React.useState<Emotion>('neutral');
-  const videoRef = React.useRef<HTMLVideoElement>(null);
-  const emojiDisplayRef = React.useRef<HTMLDivElement>(null);
+  const [videoRef, emojiDisplayRef] = [React.useRef<HTMLVideoElement>(null), React.useRef<HTMLDivElement>(null)];
   const [isModelsLoaded, setIsModelsLoaded] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | undefined>(undefined);
   const { toast } = useToast();
+  
+  const [currentEmotion, setCurrentEmotion] = React.useState<Emotion>('neutral');
   const [isAnimating, setIsAnimating] = React.useState(false);
+  const emotionQueue = React.useRef<Emotion[]>([]);
 
   React.useEffect(() => {
     const loadModels = async () => {
@@ -72,7 +71,6 @@ export default function App() {
           faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
           faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
           faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
         ]);
         setIsModelsLoaded(true);
         setDetectionState('stopped');
@@ -84,28 +82,38 @@ export default function App() {
     loadModels();
   }, []);
 
-  React.useEffect(() => {
-    if (dominantEmotion !== 'neutral' && !isAnimating) {
-      setIsAnimating(true);
-      const animationTimer = setTimeout(() => {
-        setIsAnimating(false);
-        setDominantEmotion('neutral'); // Reset after animation
-      }, 5000); 
-
-      return () => {
-        clearTimeout(animationTimer);
-      };
+  const processEmotionQueue = React.useCallback(() => {
+    if (isAnimating || emotionQueue.current.length === 0) {
+      return;
     }
-  }, [dominantEmotion, isAnimating]);
+
+    const nextEmotion = emotionQueue.current.shift();
+    if (nextEmotion) {
+      setCurrentEmotion(nextEmotion);
+      setIsAnimating(true);
+      
+      setTimeout(() => {
+        setIsAnimating(false);
+        setCurrentEmotion('neutral');
+      }, 5000);
+    }
+  }, [isAnimating]);
+
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      processEmotionQueue();
+    }, 100);
+    return () => clearInterval(interval);
+  }, [processEmotionQueue]);
+  
 
   const handleDetectionChange = (faces: FaceDetection[], state: DetectionState) => {
-    setDetectedFaces(faces);
     if (state === 'running' && faces.length > 0) {
       const primaryFace = faces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
       const newEmotion = primaryFace.dominantEmotion;
 
-      if (newEmotion !== 'neutral' && newEmotion !== dominantEmotion) {
-        setDominantEmotion(newEmotion);
+      if (newEmotion !== 'neutral' && newEmotion !== (emotionQueue.current.at(-1) ?? currentEmotion)) {
+        emotionQueue.current.push(newEmotion);
       }
     }
   };
@@ -135,18 +143,19 @@ export default function App() {
       stream.getTracks().forEach((track) => track.stop());
       videoRef.current.srcObject = null;
       setDetectionState('stopped');
-      setDetectedFaces([]);
-      setDominantEmotion('neutral');
+      setCurrentEmotion('neutral');
+      setIsAnimating(false);
+      emotionQueue.current = [];
     }
   };
 
   const handleDownload = () => {
     const emojiElement = emojiDisplayRef.current;
-    if (!emojiElement || detectedFaces.length === 0) {
+    if (!emojiElement || currentEmotion === 'neutral') {
       toast({
         variant: 'destructive',
         title: 'Cannot Download',
-        description: 'No emoji to download.',
+        description: 'No active emoji to download.',
       });
       return;
     }
@@ -157,7 +166,7 @@ export default function App() {
     if (!emojiSpan) return;
   
     const scale = 2;
-    const width = 1024;
+    const width = 512;
     const height = 512;
     tempCanvas.width = width * scale;
     tempCanvas.height = height * scale;
@@ -172,26 +181,25 @@ export default function App() {
     ctx.fillRect(0, 0, width, height);
   
     const emojiStyle = window.getComputedStyle(emojiSpan);
-    ctx.font = `${parseFloat(emojiStyle.fontSize) * 2}px ${emojiStyle.fontFamily}`;
+    ctx.font = `${parseFloat(emojiStyle.fontSize)}px ${emojiStyle.fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = emojiStyle.color;
-    ctx.fillText(emojiSpan.textContent || '', width / 4, height / 2);
+    ctx.fillText(emojiSpan.textContent || '', width / 2, height / 2);
     
     const link = document.createElement('a');
-    link.download = `facemoji-${dominantEmotion}.png`;
+    link.download = `facemoji-${currentEmotion}.png`;
     link.href = tempCanvas.toDataURL('image/png');
     link.click();
   
     toast({
       title: 'Emoji Downloaded!',
-      description: `Your ${dominantEmotion} FaceMoji has been saved.`,
+      description: `Your ${currentEmotion} FaceMoji has been saved.`,
     });
   };
 
-  const currentEmoji = emojiMap[dominantEmotion] || emojiMap.neutral;
-  const bgColor = emotionColors[dominantEmotion] || emotionColors.neutral;
-  const showFloatingEmojis = isAnimating;
+  const currentEmoji = emojiMap[currentEmotion] || emojiMap.neutral;
+  const bgColor = emotionColors[currentEmotion] || emotionColors.neutral;
 
   return (
     <div className="flex h-screen w-full flex-col bg-background">
@@ -204,7 +212,7 @@ export default function App() {
           className="relative flex flex-1 flex-col items-center justify-center bg-gradient-animation p-8 md:w-1/2"
           style={{ background: bgColor }}
         >
-          <FloatingEmojis isAnimating={showFloatingEmojis} />
+          <FloatingEmojis isAnimating={isAnimating} />
           <div className="relative flex items-center justify-center w-full h-full">
             <span className={cn(
               "main-emoji text-[20vw] drop-shadow-2xl",
@@ -225,7 +233,7 @@ export default function App() {
                     Stop Camera
                 </Button>
             )}
-            <Button size="lg" onClick={handleDownload} className="bg-accent text-accent-foreground hover:bg-accent/90" disabled={detectionState !== 'running'}>
+            <Button size="lg" onClick={handleDownload} className="bg-accent text-accent-foreground hover:bg-accent/90" disabled={!isAnimating}>
               <Download />
               Download Moji
             </Button>

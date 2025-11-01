@@ -53,20 +53,12 @@ export default function EmojiCam({
     isDetectingRef.current = true;
     
     const video = videoRef.current;
-    const container = containerRef.current;
-    
-    const displaySize = {
-        width: container.clientWidth,
-        height: container.clientHeight,
-    };
     
     const detections = await faceapi
         .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.5 }))
         .withFaceExpressions();
     
-    const resizedDetections = faceapi.resizeResults(detections, displaySize);
-
-    const faces: FaceDetection[] = resizedDetections.map(d => {
+    const faces: FaceDetection[] = detections.map(d => {
         const dominantEmotion = Object.entries(d.expressions).reduce((a, b) => b[1] > a[1] ? b : a)[0] as Emotion;
         return { ...d, dominantEmotion };
     });
