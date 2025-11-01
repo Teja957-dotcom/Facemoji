@@ -100,7 +100,7 @@ export default function App() {
   }, []);
 
   const handleDetectionChange = (faces: FaceDetection[]) => {
-    if (faces.length === 0 || isAnimating) return;
+    if (faces.length === 0) return;
 
     const primaryFace = faces.sort((a, b) => b.detection.box.width - a.detection.box.width)[0];
     const newEmotion = primaryFace.dominantEmotion;
@@ -334,7 +334,7 @@ export default function App() {
                 videoRef={videoRef}
                 detectionState={detectionState}
                 hasCameraPermission={hasCameraPermission}
-                isDetecting={!isAnimating && detectionState === 'running'}
+                isDetecting={(reactionStep === 'AWAITING_FIRST' || reactionStep === 'AWAITING_SECOND') && detectionState === 'running'}
             />
         </div>
       </main>
