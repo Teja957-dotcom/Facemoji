@@ -53,13 +53,26 @@ export default function EmojiCam({
 }) {
   const [detectedFaces, setDetectedFaces] = React.useState<FaceDetection[]>([]);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const animationFrameRef = React.useRef<number>();
+  const isDetectingRef = React.useRef<boolean>(false);
   const { toast } = useToast();
 
-  const handleVideoPlay = React.useCallback(async () => {
-    if (!videoRef.current || !containerRef.current) return;
+  const runDetection = React.useCallback(async () => {
+    if (isDetectingRef.current || !videoRef.current || videoRef.current.paused || videoRef.current.ended) {
+      animationFrameRef.current = requestAnimationFrame(runDetection);
+      return;
+    }
+
+    if (!containerRef.current) {
+        animationFrameRef.current = requestAnimationFrame(runDetection);
+        return;
+    }
+
+    isDetectingRef.current = true;
+    
     const video = videoRef.current;
     const container = containerRef.current;
-
+    
     const displaySize = {
         width: container.clientWidth,
         height: container.clientHeight,
@@ -67,7 +80,7 @@ export default function EmojiCam({
     faceapi.matchDimensions(container, displaySize);
 
     const detections = await faceapi
-        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.5 }))
         .withFaceExpressions();
     
     const resizedDetections = faceapi.resizeResults(detections, displaySize);
@@ -83,18 +96,27 @@ export default function EmojiCam({
         setDetectedFaces([]);
         onDetectionChange([], 'running');
     }
-
+    
+    isDetectingRef.current = false;
+    animationFrameRef.current = requestAnimationFrame(runDetection);
   }, [videoRef, onDetectionChange]);
 
+
   React.useEffect(() => {
-    let intervalId: NodeJS.Timeout;
-    if (detectionState === 'running') {
-        intervalId = setInterval(handleVideoPlay, 300);
+    if (detectionState === 'running' && !animationFrameRef.current) {
+      isDetectingRef.current = false;
+      animationFrameRef.current = requestAnimationFrame(runDetection);
+    } else if (detectionState !== 'running' && animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = undefined;
     }
+    
     return () => {
-        if(intervalId) clearInterval(intervalId);
+        if(animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+        }
     }
-  }, [detectionState, handleVideoPlay]);
+  }, [detectionState, runDetection]);
 
   return (
     <div ref={containerRef} className="relative h-full w-full bg-secondary rounded-lg overflow-hidden shadow-lg">
