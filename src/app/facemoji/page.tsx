@@ -17,7 +17,7 @@ const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
 const initialEmojiMap: EmotionEmojiMap = {
   neutral: '😐',
-  happy: '😀',
+  happy: '🙂',
   sad: '😢',
   angry: '😡',
   surprised: '😮',
@@ -29,7 +29,6 @@ const floatingEmojiOptions = ['❤️', '⭐', '✨', '🎉', '😂', '😍', '�
 
 type ReactionStep = 
   | 'LOADING_ASSETS'
-  | 'GENERATING_SOUNDS'
   | 'AWAITING_FIRST'
   | 'ANIMATING_FIRST'
   | 'AWAITING_SECOND'
@@ -99,7 +98,6 @@ export default function App() {
         setIsModelsLoaded(true);
         setDetectionState('stopped');
         
-        setReactionStep('GENERATING_SOUNDS');
         const sounds = await getEmojiSoundSuggestions();
         if ('error' in sounds) {
             toast({ variant: "destructive", title: "Could not generate sounds", description: sounds.error });
@@ -281,28 +279,21 @@ const handleReset = () => {
     setCurrentEmoji(initialEmojiMap.neutral);
     setCurrentBgColor(emotionColors.neutral);
     setIsAnimating(false);
-    if(isModelsLoaded && soundMap) {
+    if (isModelsLoaded) {
       setReactionStep('AWAITING_FIRST');
-    } else if (isModelsLoaded) {
-      setReactionStep('GENERATING_SOUNDS');
     } else {
       setReactionStep('LOADING_ASSETS');
     }
-    toast({
-      title: 'Session Reset',
-      description: 'Ready to capture new reactions!',
-    });
   };
+
 
   const getInstructionText = () => {
     if (detectionState !== 'running') {
-      if (reactionStep === 'LOADING_ASSETS') return 'Loading AI assets...';
-      if (reactionStep === 'GENERATING_SOUNDS') return 'Generating emoji sounds...';
+      if (reactionStep === 'LOADING_ASSETS') return 'Loading AI assets & sounds...';
       return 'Start the camera to begin.';
     }
     switch(reactionStep) {
-      case 'LOADING_ASSETS': return 'Loading AI assets...';
-      case 'GENERATING_SOUNDS': return 'Generating emoji sounds...';
+      case 'LOADING_ASSETS': return 'Loading AI assets & sounds...';
       case 'AWAITING_FIRST': return 'Show me your first reaction!';
       case 'ANIMATING_FIRST': return 'Great reaction!';
       case 'AWAITING_SECOND': return 'Now, show me another reaction!';
@@ -311,7 +302,7 @@ const handleReset = () => {
     }
   }
   
-  const isLoading = reactionStep === 'LOADING_ASSETS' || reactionStep === 'GENERATING_SOUNDS' || detectionState === 'initializing';
+  const isLoading = reactionStep === 'LOADING_ASSETS' || detectionState === 'initializing';
 
   return (
     <div className="flex h-screen w-full flex-col bg-background">
