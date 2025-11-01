@@ -39,13 +39,13 @@ export async function getEmojiSuggestions(): Promise<EmotionEmojiMap | { error: 
 }
 
 const soundPrompts: Record<Emotion, string> = {
-  happy: 'a cheerful, high-pitched "ding-ding!" or short laughing giggle sound',
-  sad: 'a soft, slow piano note or gentle "aww" tone',
-  angry: 'a deep "grr!" or short drumbeat rumble sound',
-  surprised: 'a quick "whoosh!" or sparkling chime',
-  fearful: 'a sharp "gasp!" or echoing wind sound',
-  disgusted: 'a short "blegh" or squishing sound',
-  neutral: 'a calm, neutral hum or a soft click',
+  happy: 'a short, joyful human laugh',
+  sad: 'a soft human sob or a sad "aww" sound',
+  angry: 'a human grunt of anger or a frustrated "grr" sound',
+  surprised: 'a human gasp of surprise, like "oh!" or "wow!"',
+  fearful: 'a sharp human gasp of fear',
+  disgusted: 'a human sound of disgust, like "ew" or "blegh"',
+  neutral: 'a soft, neutral human hum',
 };
 
 
