@@ -39,13 +39,13 @@ export default function LandingPage() {
       className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden p-4"
     >
       <Image
-        src="https://firebasestorage.googleapis.com/v0/b/genkit-llm-seed.appspot.com/o/images%2F62b221c5-9226-4d99-8d19-35433a088626?alt=media&token=3b5846e4-4467-4363-b605-e4878a87c1f8"
-        alt="Fantasy kingdom background"
+        src="https://picsum.photos/seed/emojiland/1920/1080"
+        alt="A vibrant, colorful, and cheerful abstract landscape, perfect for an emoji world."
         layout="fill"
         objectFit="cover"
         quality={100}
         className="-z-10"
-        data-ai-hint="fantasy kingdom landscape"
+        data-ai-hint="vibrant landscape"
       />
       <div className="absolute inset-0 bg-black/30 -z-10" />
       
